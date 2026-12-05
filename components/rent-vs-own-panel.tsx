@@ -25,7 +25,10 @@ import {
   CoinsIcon,
   TrendUpIcon,
   ScalesIcon,
+  SearchHomeIcon,
+  ExternalIcon,
 } from "./icons";
+import { portalsFor } from "@/lib/portals";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -87,6 +90,11 @@ export function RentVsOwnPanel({
   const cur = country.currency;
   const sym = country.symbol;
 
+  // "Check a specific home": a real asking price (and optionally its rent) that
+  // overrides the modeled values, so the whole engine runs on THAT house.
+  const [specificPrice, setSpecificPrice] = useState<number | null>(null);
+  const [specificRent, setSpecificRent] = useState<number | null>(null);
+
   // Sensible defaults that the user can drag.
   const [currentRent, setCurrentRent] = useState(
     Math.round(result.comfortableMonthlyRent)
@@ -106,27 +114,37 @@ export function RentVsOwnPanel({
   const insurancePct = 0.4;
   const maintenancePct = 1.0;
 
-  // The squeeze: what you can carry vs. the home you want.
+  // The squeeze: what you can carry vs. the home you want (or the specific listing).
+  const squeezeTarget = specificPrice != null && specificPrice > 0 ? specificPrice : desiredPrice;
   const squeeze = useMemo(
     () =>
       computeSqueeze({
         maxHomePrice: result.maxHomePrice,
-        desiredHomePrice: desiredPrice,
+        desiredHomePrice: squeezeTarget,
         annualSalary,
         annualRatePct,
         termYears: result.mortgageTermYears,
         downPayment,
       }),
-    [result.maxHomePrice, desiredPrice, annualSalary, annualRatePct, result.mortgageTermYears, downPayment]
+    [result.maxHomePrice, squeezeTarget, annualSalary, annualRatePct, result.mortgageTermYears, downPayment]
   );
 
-  // We model the home you'd realistically BUY = the one you can carry (honest).
-  const modeledHome = Math.min(desiredPrice, result.maxHomePrice) || result.maxHomePrice;
+  // The home we actually model:
+  //   • If you pasted a specific asking price, use THAT exact house (even if it's a
+  //     stretch — the whole point is to test a real listing honestly).
+  //   • Otherwise, the home you'd realistically buy = the one you can carry.
+  const modeledHome =
+    specificPrice != null && specificPrice > 0
+      ? specificPrice
+      : Math.min(desiredPrice, result.maxHomePrice) || result.maxHomePrice;
+
+  // Effective rent for the comparison: a specific listing's rent wins if given.
+  const effectiveRent = specificRent != null && specificRent > 0 ? specificRent : currentRent;
 
   const rvo = useMemo<RentVsOwnResult>(
     () =>
       computeRentVsOwn({
-        currentMonthlyRent: currentRent,
+        currentMonthlyRent: effectiveRent,
         annualRentGrowthPct: rentGrowth,
         homePrice: modeledHome,
         downPayment,
@@ -141,7 +159,7 @@ export function RentVsOwnPanel({
         buyCostPct: country.transferTaxPct ?? 2,
         sellCostPct: (country.commissionPct ?? 4) + 1,
       }),
-    [currentRent, rentGrowth, modeledHome, downPayment, annualRatePct, result.mortgageTermYears, appreciation, stayYears, country.transferTaxPct, country.commissionPct]
+    [effectiveRent, rentGrowth, modeledHome, downPayment, annualRatePct, result.mortgageTermYears, appreciation, stayYears, country.transferTaxPct, country.commissionPct]
   );
 
   const pressures = useMemo(
@@ -192,6 +210,16 @@ export function RentVsOwnPanel({
           </p>
         </div>
       </header>
+
+      {/* Check a specific home — paste a real asking price, verify on a real portal */}
+      <SpecificHome
+        country={country}
+        specificPrice={specificPrice}
+        setSpecificPrice={setSpecificPrice}
+        specificRent={specificRent}
+        setSpecificRent={setSpecificRent}
+        maxHomePrice={result.maxHomePrice}
+      />
 
       {/* The two columns: NOW (rent) vs FUTURE (own) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -316,6 +344,142 @@ export function RentVsOwnPanel({
         educational estimate, not financial advice.
       </p>
     </motion.section>
+  );
+}
+
+// ---- Check a specific home -------------------------------------------------
+
+function SpecificHome({
+  country,
+  specificPrice,
+  setSpecificPrice,
+  specificRent,
+  setSpecificRent,
+  maxHomePrice,
+}: {
+  country: Country;
+  specificPrice: number | null;
+  setSpecificPrice: (v: number | null) => void;
+  specificRent: number | null;
+  setSpecificRent: (v: number | null) => void;
+  maxHomePrice: number;
+}) {
+  const cur = country.currency;
+  const sym = country.symbol;
+  const portals = portalsFor(country.code, country.name);
+  const active = specificPrice != null && specificPrice > 0;
+
+  // Honest verdict vs. what the 28/36 rule says you can carry.
+  const ratio = active ? specificPrice! / Math.max(1, maxHomePrice) : 0;
+  const verdict = !active
+    ? null
+    : ratio <= 1.0
+    ? { tone: "ok", text: "Within what your salary can carry." }
+    : ratio <= 1.25
+    ? { tone: "stretch", text: "A stretch — above your comfortable ceiling." }
+    : { tone: "over", text: "Beyond what your salary can carry on the 28/36 rule." };
+
+  const inputCls =
+    "w-full rounded-xl bg-white/5 border border-white/10 pl-9 pr-3 py-2.5 text-paper " +
+    "placeholder:text-muted focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20";
+
+  return (
+    <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="flex items-center gap-2 text-sm font-medium text-paper">
+        <SearchHomeIcon size={18} className="text-accent" />
+        Checking a specific home?
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-paper/65">
+        Paste a real asking price and the whole page runs on <em>that</em> house. Then open it on a
+        real listing site to verify — we link out because portals like HouseSigma and Zillow block
+        embedding and need a login.
+      </p>
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1 block text-xs text-muted">Asking price</span>
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{sym}</span>
+            <input
+              type="number"
+              min={0}
+              step={5000}
+              placeholder="e.g. 749000"
+              className={inputCls}
+              value={specificPrice ?? ""}
+              onChange={(e) =>
+                setSpecificPrice(e.target.value === "" ? null : Math.max(0, Number(e.target.value)))
+              }
+            />
+          </span>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-muted">Its rent / month (optional)</span>
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{sym}</span>
+            <input
+              type="number"
+              min={0}
+              step={50}
+              placeholder="e.g. 2900"
+              className={inputCls}
+              value={specificRent ?? ""}
+              onChange={(e) =>
+                setSpecificRent(e.target.value === "" ? null : Math.max(0, Number(e.target.value)))
+              }
+            />
+          </span>
+        </label>
+      </div>
+
+      {active && verdict && (
+        <div
+          className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${
+            verdict.tone === "ok"
+              ? "border-accent/30 bg-accent/[0.06] text-paper/90"
+              : verdict.tone === "stretch"
+              ? "border-amber-400/25 bg-amber-400/[0.05] text-paper/90"
+              : "border-rose-400/25 bg-rose-400/[0.05] text-paper/90"
+          }`}
+        >
+          <span>
+            This {formatMoney(specificPrice!, cur)} home: <span className="font-medium">{verdict.text}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSpecificPrice(null);
+              setSpecificRent(null);
+            }}
+            className="shrink-0 text-xs text-accent hover:underline"
+          >
+            clear
+          </button>
+        </div>
+      )}
+
+      {/* Portal link-outs */}
+      <div className="mt-4">
+        <div className="mb-2 text-xs text-muted">
+          Verify this listing in {country.name}:
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {portals.map((p) => (
+            <a
+              key={p.name}
+              href={p.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              title={p.note}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm text-paper/90 transition-colors duration-150 hover:border-accent/40 hover:text-paper"
+            >
+              {p.name}
+              <ExternalIcon size={14} className="text-muted group-hover:text-accent" />
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

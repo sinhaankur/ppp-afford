@@ -172,6 +172,29 @@ export function CivicIcon(props: IconProps) {
   );
 }
 
+/** An external-link arrow — opens a portal in a new tab. */
+export function ExternalIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 11 13" />
+      <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    </svg>
+  );
+}
+
+/** A magnifier over a house — check a specific listing. */
+export function SearchHomeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 11 10 6l6 5" />
+      <path d="M6 10v7h8v-3" />
+      <circle cx="16.5" cy="16.5" r="3" />
+      <path d="m19 19 2.5 2.5" />
+    </svg>
+  );
+}
+
 /** A person — equity / you. */
 export function UserIcon(props: IconProps) {
   return (
