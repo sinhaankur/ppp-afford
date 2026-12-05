@@ -8,7 +8,8 @@ import { CANADA_CONTEXT } from "@/lib/churn";
 import { formatMoney } from "@/lib/format";
 import { useCountUp } from "@/lib/use-count-up";
 import { UserIcon, BankIcon, TagIcon, CivicIcon, HomeIcon } from "./icons";
-import { SVGProps } from "react";
+import { SVGProps, useState } from "react";
+import { TrendUpIcon } from "./icons";
 
 type IconCmp = (p: SVGProps<SVGSVGElement> & { size?: number }) => JSX.Element;
 
@@ -44,6 +45,22 @@ export function MachinePanel({
   const toGov = churn.transferTaxPaid;
   const total = toYou + toBank + toAgents + toGov || 1;
 
+  // The agent commission isn't one hand — it's a stack of intermediaries, each
+  // taking a slice of the same fee. These shares sum to the real commission the
+  // churn engine computed (we're decomposing it, not inventing new money).
+  const agentStack = [
+    { label: "Listing agent", share: 0.45, note: "represents the seller" },
+    { label: "Buyer's agent", share: 0.45, note: "paid out of the same commission" },
+    { label: "Brokerage / franchise", share: 0.08, note: "the firm's cut off each agent" },
+    { label: "Portal / lead-gen", share: 0.02, note: "Zillow-style ad & referral fees" },
+  ].map((s) => ({ ...s, value: toAgents * s.share }));
+
+  const agentTrendNote =
+    "And this layer keeps growing. The house produces nothing new, yet more intermediaries " +
+    "now take a cut of every move — brokerages, franchises, lead-gen portals, iBuyers. Tech " +
+    "was supposed to cut the middleman; mostly it added more. The US NAR 2024 commission " +
+    "settlement is the fight over exactly this — one of the highest agent takes in the world.";
+
   const segments: {
     key: string;
     label: string;
@@ -51,10 +68,21 @@ export function MachinePanel({
     value: number;
     color: string;
     Icon: IconCmp;
+    breakdown?: { label: string; value: number; note: string }[];
+    trendNote?: string;
   }[] = [
     { key: "you", label: "You", note: "equity you keep", value: toYou, color: "#3ECF8E", Icon: UserIcon },
     { key: "bank", label: "The bank", note: "interest", value: toBank, color: "#f59e0b", Icon: BankIcon },
-    { key: "agents", label: "Agents", note: "commission", value: toAgents, color: "#60a5fa", Icon: TagIcon },
+    {
+      key: "agents",
+      label: "Agents & intermediaries",
+      note: "commission",
+      value: toAgents,
+      color: "#60a5fa",
+      Icon: TagIcon,
+      breakdown: agentStack,
+      trendNote: agentTrendNote,
+    },
     { key: "gov", label: "Government", note: "transfer tax", value: toGov, color: "#a78bfa", Icon: CivicIcon },
   ];
 
@@ -96,7 +124,7 @@ export function MachinePanel({
       {/* Animated flow bars */}
       <div className="mt-6 space-y-3">
         {segments.map(({ key, ...s }, i) => (
-          <FlowBar key={key} {...s} total={total} currency={cur} delay={0.1 + i * 0.08} />
+          <FlowBar key={key} segKey={key} {...s} total={total} currency={cur} delay={0.1 + i * 0.08} />
         ))}
       </div>
 
@@ -169,6 +197,7 @@ function ShareDial({ pct }: { pct: number }) {
 }
 
 function FlowBar({
+  segKey,
   label,
   note,
   value,
@@ -177,7 +206,10 @@ function FlowBar({
   total,
   currency,
   delay,
+  breakdown,
+  trendNote,
 }: {
+  segKey: string;
   label: string;
   note: string;
   value: number;
@@ -186,30 +218,96 @@ function FlowBar({
   total: number;
   currency: string;
   delay: number;
+  breakdown?: { label: string; value: number; note: string }[];
+  trendNote?: string;
 }) {
+  const [open, setOpen] = useState(false);
   const pct = (value / total) * 100;
   const counted = useCountUp(value, 900);
+  const expandable = !!breakdown && breakdown.length > 0;
+
   return (
     <div>
-      <div className="mb-1 flex items-center gap-2">
-        <span className="text-paper/70" style={{ color }}>
+      <button
+        type="button"
+        disabled={!expandable}
+        onClick={() => expandable && setOpen((o) => !o)}
+        className={`mb-1 flex w-full items-center gap-2 text-left ${expandable ? "cursor-pointer" : "cursor-default"}`}
+      >
+        <span style={{ color }}>
           <Icon size={16} />
         </span>
         <span className="text-sm font-medium text-paper">{label}</span>
         <span className="text-xs text-muted">· {note}</span>
+        {expandable && (
+          <span className="text-[10px] font-medium uppercase tracking-wide text-accent">
+            {open ? "hide" : `${breakdown!.length} hands ↓`}
+          </span>
+        )}
         <span className="ml-auto font-mono text-sm tabular-nums text-paper">
           {formatMoney(counted, currency)}
         </span>
-      </div>
+      </button>
       <div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
-        <motion.div
-          className="h-full rounded-full"
-          style={{ backgroundColor: color }}
-          initial={{ width: 0 }}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.9, delay, ease }}
-        />
+        {expandable ? (
+          // Segmented bar: each intermediary a slice of the same fee.
+          <div className="flex h-full w-full" style={{ width: `${pct}%` }}>
+            {breakdown!.map((b, i) => (
+              <motion.div
+                key={b.label}
+                className="h-full first:rounded-l-full last:rounded-r-full"
+                style={{
+                  width: `${(b.value / value) * 100}%`,
+                  backgroundColor: color,
+                  opacity: 1 - i * 0.18,
+                  borderRight: i < breakdown!.length - 1 ? "1px solid rgba(0,0,0,0.35)" : undefined,
+                }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 - i * 0.18 }}
+                transition={{ duration: 0.6, delay: delay + i * 0.05, ease }}
+              />
+            ))}
+          </div>
+        ) : (
+          <motion.div
+            className="h-full rounded-full"
+            style={{ backgroundColor: color }}
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 0.9, delay, ease }}
+          />
+        )}
       </div>
+
+      {expandable && open && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-4"
+        >
+          <div className="space-y-2">
+            {breakdown!.map((b, i) => (
+              <div key={b.label} className="flex items-center gap-2 text-sm">
+                <span
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                  style={{ backgroundColor: color, opacity: 1 - i * 0.18 }}
+                />
+                <span className="text-paper/90">{b.label}</span>
+                <span className="text-xs text-muted">· {b.note}</span>
+                <span className="ml-auto font-mono tabular-nums text-paper/85">
+                  {formatMoney(b.value, currency)}
+                </span>
+              </div>
+            ))}
+          </div>
+          {trendNote && (
+            <div className="mt-3 flex gap-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-paper/70">
+              <TrendUpIcon size={15} className="mt-0.5 shrink-0 text-accent" />
+              <span>{trendNote}</span>
+            </div>
+          )}
+        </motion.div>
+      )}
     </div>
   );
 }
