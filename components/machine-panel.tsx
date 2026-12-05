@@ -105,6 +105,8 @@ export function MachinePanel({
         trades={churn.tradesPerLifetime}
         holdingYears={holdingYears}
         lifetimeChurnCost={churn.lifetimeChurnCost}
+        homePrice={result.maxHomePrice}
+        salePrice={churn.salePrice}
         currency={cur}
       />
 
@@ -216,19 +218,25 @@ function ChurnVisual({
   trades,
   holdingYears,
   lifetimeChurnCost,
+  homePrice,
+  salePrice,
   currency,
 }: {
   trades: number;
   holdingYears: number;
   lifetimeChurnCost: number;
+  homePrice: number;
+  salePrice: number;
   currency: string;
 }) {
   const houses = Array.from({ length: Math.min(trades, 12) }, (_, i) => i);
   const counted = useCountUp(lifetimeChurnCost, 900);
+  // Churn as a share of the home's own value — makes the number land.
+  const churnVsPrice = homePrice > 0 ? lifetimeChurnCost / homePrice : 0;
   return (
     <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
       <div className="text-sm font-medium text-paper">
-        The same house, sold{" "}
+        This {formatMoney(homePrice, currency)} home, sold{" "}
         <span className="text-accent">{trades}×</span> in its life
       </div>
 
@@ -250,12 +258,19 @@ function ChurnVisual({
       </div>
 
       <p className="mt-4 text-sm leading-relaxed text-paper/75">
-        A home lasts ~75 years. Held {holdingYears} years at a time, it changes hands about{" "}
-        <span className="font-semibold text-accent">{trades} times</span>. The four walls produce
-        nothing new — but every sale re-charges commission and transfer tax on an ever-higher price.
-        Over its lifetime the churn alone extracts{" "}
+        A home lasts ~75 years. Held {holdingYears} years at a time, this{" "}
+        {formatMoney(homePrice, currency)} home changes hands about{" "}
+        <span className="font-semibold text-accent">{trades} times</span> — and because each buyer
+        pays more than the last, by the final sale it&apos;s priced near{" "}
+        <span className="text-paper">{formatMoney(salePrice, currency)}</span>. The four walls
+        produce nothing new, but every trade re-charges commission and transfer tax on that
+        ever-higher price. Over its lifetime the churn alone extracts{" "}
         <span className="font-semibold text-accent">{formatMoney(counted, currency)}</span> in fees
-        and taxes. Only the family living there changes; the institutions collecting stay the same.
+        and taxes —{" "}
+        <span className="text-paper">
+          about {churnVsPrice.toFixed(1)}× the home&apos;s own price today
+        </span>
+        . Only the family living there changes; the institutions collecting stay the same.
       </p>
     </div>
   );
