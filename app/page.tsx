@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalculatorForm, FormState, defaultForm } from "@/components/calculator-form";
 import { ResultPanel } from "@/components/result-panel";
+import { MachinePanel } from "@/components/machine-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
@@ -10,6 +11,8 @@ import { PppResult } from "@/lib/ppp";
 export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
   const [ppp, setPpp] = useState<PppResult | null>(null);
+  const [holdingYears, setHoldingYears] = useState(7);
+  const [appreciationPct, setAppreciationPct] = useState(3);
 
   // Fetch live PPP whenever the country changes.
   useEffect(() => {
@@ -69,6 +72,44 @@ export default function Home() {
             country={country}
             annualSalary={form.annualSalary}
             ppp={ppp}
+          />
+
+          {/* Holding-period + appreciation controls for the machine view */}
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <label className="block">
+              <span className="text-sm font-medium text-paper/90">
+                Years before you sell — {holdingYears}
+              </span>
+              <input
+                type="range"
+                min={2}
+                max={30}
+                value={holdingYears}
+                onChange={(e) => setHoldingYears(Number(e.target.value))}
+                className="mt-2 w-full"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium text-paper/90">
+                Assumed price growth — {appreciationPct}%/yr
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={10}
+                step={0.5}
+                value={appreciationPct}
+                onChange={(e) => setAppreciationPct(Number(e.target.value))}
+                className="mt-2 w-full"
+              />
+            </label>
+          </div>
+
+          <MachinePanel
+            result={result}
+            country={country}
+            holdingYears={holdingYears}
+            appreciationPct={appreciationPct}
           />
         </section>
       </div>
