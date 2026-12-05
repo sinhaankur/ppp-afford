@@ -1,7 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { COUNTRIES, Country, findCountry } from "@/lib/countries";
 import { formatMoney } from "@/lib/format";
+import { HomeIcon, CoinsIcon, ScalesIcon, ShieldIcon, WrenchIcon, BuildingIcon, BoltIcon, ExternalIcon } from "./icons";
+
+const ease = [0.16, 1, 0.3, 1] as const;
 
 export interface FormState {
   countryCode: string;
@@ -12,6 +17,14 @@ export interface FormState {
   monthlyDebts: number;
   // null = derive the term from age (the default). A number overrides it.
   termOverrideYears: number | null;
+  // Ownership cost assumptions (were hardcoded in the rent-vs-own panel; now editable).
+  propertyTaxPct: number;
+  insurancePct: number;
+  maintenancePct: number;
+  monthlyHoa: number;
+  monthlyUtilities: number;
+  rentGrowthPct: number;
+  appreciationPct: number;
 }
 
 export function defaultForm(): FormState {
@@ -23,6 +36,13 @@ export function defaultForm(): FormState {
     annualRatePct: 6.5,
     monthlyDebts: 0,
     termOverrideYears: null,
+    propertyTaxPct: 1.0,
+    insurancePct: 0.4,
+    maintenancePct: 1.0,
+    monthlyHoa: 0,
+    monthlyUtilities: 150,
+    rentGrowthPct: 3,
+    appreciationPct: 3,
   };
 }
 
@@ -30,6 +50,8 @@ export function defaultForm(): FormState {
 function termFromAge(age: number): number {
   return Math.min(30, Math.max(5, 70 - age));
 }
+
+// ---- Primitives ------------------------------------------------------------
 
 function Field({
   label,
@@ -42,9 +64,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="flex items-baseline justify-between">
+      <span className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium text-paper/90">{label}</span>
-        {hint && <span className="text-[11px] text-muted">{hint}</span>}
+        {hint && <span className="shrink-0 text-[11px] text-muted">{hint}</span>}
       </span>
       <span className="mt-2 block">{children}</span>
     </label>
@@ -52,9 +74,217 @@ function Field({
 }
 
 const inputCls =
-  "w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-paper " +
-  "placeholder:text-muted focus:border-accent/60 focus:outline-none focus:ring-2 " +
-  "focus:ring-accent/20 transition-colors duration-150";
+  "w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-paper tabular-nums " +
+  "placeholder:text-muted/60 focus:border-accent/60 focus:outline-none focus:ring-2 " +
+  "focus:ring-accent/20 transition-[border-color,box-shadow] duration-150 ease-house";
+
+/** A money input that shows live thousands-grouping while you type. */
+function MoneyInput({
+  value,
+  symbol,
+  onChange,
+  placeholder,
+}: {
+  value: number;
+  symbol: string;
+  onChange: (n: number) => void;
+  placeholder?: string;
+}) {
+  // Keep a local string so the field can be empty / mid-edit without fighting state.
+  const [text, setText] = useState(value ? value.toLocaleString("en-US") : "");
+  const focused = useRef(false);
+
+  // Reflect external changes (presets, country switch) when not actively typing.
+  useEffect(() => {
+    if (!focused.current) setText(value ? value.toLocaleString("en-US") : "");
+  }, [value]);
+
+  function handle(raw: string) {
+    const digits = raw.replace(/[^\d]/g, "");
+    const n = digits === "" ? 0 : Math.max(0, parseInt(digits, 10));
+    setText(digits === "" ? "" : n.toLocaleString("en-US"));
+    onChange(n);
+  }
+
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
+        {symbol}
+      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        placeholder={placeholder}
+        className={`${inputCls} pl-10`}
+        value={text}
+        onFocus={() => (focused.current = true)}
+        onBlur={() => (focused.current = false)}
+        onChange={(e) => handle(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** Tap-to-fill chips. The active value gets the accent. */
+function Chips({
+  options,
+  value,
+  onPick,
+}: {
+  options: { label: string; value: number }[];
+  value: number;
+  onPick: (v: number) => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {options.map((o) => {
+        const active = Math.abs(o.value - value) < 1;
+        return (
+          <button
+            key={o.label}
+            type="button"
+            onClick={() => onPick(o.value)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ease-house ${
+              active
+                ? "border-accent/60 bg-accent/15 text-accent"
+                : "border-white/10 bg-white/5 text-paper/70 hover:border-white/25 hover:text-paper"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---- Searchable country picker ---------------------------------------------
+
+function CountryPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (code: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const current = findCountry(value) as Country;
+
+  const matches = COUNTRIES.filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.currency.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q)
+    );
+  });
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  function pick(code: string) {
+    onChange(code);
+    setOpen(false);
+    setQuery("");
+  }
+
+  return (
+    <div className="relative" ref={boxRef}>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((o) => !o);
+          setQuery("");
+          setActive(0);
+        }}
+        className={`${inputCls} flex items-center justify-between text-left`}
+      >
+        <span className="flex items-center gap-2">
+          <HomeIcon size={16} className="text-muted" />
+          <span className="text-paper">{current.name}</span>
+          <span className="text-xs text-muted">
+            {current.symbol} {current.currency}
+          </span>
+        </span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-muted transition-transform duration-150 ease-house ${open ? "rotate-180" : ""}`}>
+          <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15, ease }}
+            className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-white/10 bg-ink shadow-2xl shadow-black/50"
+          >
+            <div className="p-2">
+              <input
+                autoFocus
+                type="text"
+                placeholder="Search country or currency…"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setActive((a) => Math.min(matches.length - 1, a + 1));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setActive((a) => Math.max(0, a - 1));
+                  } else if (e.key === "Enter" && matches[active]) {
+                    e.preventDefault();
+                    pick(matches[active].code);
+                  } else if (e.key === "Escape") {
+                    setOpen(false);
+                  }
+                }}
+                className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-paper placeholder:text-muted/60 focus:border-accent/60 focus:outline-none"
+              />
+            </div>
+            <div className="max-h-64 overflow-y-auto pb-1">
+              {matches.length === 0 && (
+                <div className="px-4 py-3 text-sm text-muted">No country matches that.</div>
+              )}
+              {matches.map((c, i) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(c.code)}
+                  className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors duration-100 ${
+                    i === active ? "bg-accent/15 text-paper" : "text-paper/80 hover:bg-white/5"
+                  } ${c.code === value ? "font-medium" : ""}`}
+                >
+                  <span>{c.name}</span>
+                  <span className="text-xs text-muted">
+                    {c.symbol} {c.currency}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ---- The form ---------------------------------------------------------------
 
 export function CalculatorForm({
   state,
@@ -64,6 +294,7 @@ export function CalculatorForm({
   onChange: (next: FormState) => void;
 }) {
   const country = findCountry(state.countryCode) as Country;
+  const [showCosts, setShowCosts] = useState(false);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     const next = { ...state, [key]: value };
@@ -75,36 +306,37 @@ export function CalculatorForm({
     onChange(next);
   }
 
+  // A "typical local home" for this country + salary — anchors the down-payment %.
+  const typicalHome = Math.max(1, country.priceToIncome * state.annualSalary);
+  const downPct = Math.round((state.downPayment / typicalHome) * 100);
+
+  // Salary presets, PPP-ish sensible rungs in local currency.
+  const salaryStep = state.annualSalary >= 1_000_000 ? 500_000 : 30_000;
+  const salaryPresets = [1, 2, 3, 5].map((m) => ({
+    label: formatMoney(salaryStep * m, country.currency),
+    value: salaryStep * m,
+  }));
+
+  // Down-payment presets as % of the typical home.
+  const downPresets = [5, 10, 20, 35].map((p) => ({
+    label: `${p}%`,
+    value: Math.round((typicalHome * p) / 100),
+  }));
+
   return (
     <div className="space-y-5">
       <Field label="Country" hint="where you'd live">
-        <select
-          className={inputCls}
-          value={state.countryCode}
-          onChange={(e) => set("countryCode", e.target.value)}
-        >
-          {COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code} className="bg-ink">
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <CountryPicker value={state.countryCode} onChange={(code) => set("countryCode", code)} />
       </Field>
 
       <Field label="Gross annual salary" hint={country.currency}>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
-            {country.symbol}
-          </span>
-          <input
-            type="number"
-            min={0}
-            step={1000}
-            className={`${inputCls} pl-10`}
-            value={state.annualSalary}
-            onChange={(e) => set("annualSalary", Math.max(0, Number(e.target.value)))}
-          />
-        </div>
+        <MoneyInput
+          value={state.annualSalary}
+          symbol={country.symbol}
+          onChange={(n) => set("annualSalary", n)}
+          placeholder="e.g. 90,000"
+        />
+        <Chips options={salaryPresets} value={state.annualSalary} onPick={(v) => set("annualSalary", v)} />
       </Field>
 
       <Field label={`Age — ${state.age}`} hint="sets your loan length">
@@ -133,13 +365,13 @@ export function CalculatorForm({
           onChange={(e) => set("termOverrideYears", Number(e.target.value))}
           className="w-full"
         />
-        <span className="mt-1 flex items-center justify-between text-[11px] text-muted">
+        <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
           <span>A shorter term means less lifetime interest; a longer one, a bigger loan.</span>
           {state.termOverrideYears != null && (
             <button
               type="button"
               onClick={() => set("termOverrideYears", null)}
-              className="ml-2 shrink-0 text-accent hover:underline"
+              className="shrink-0 text-accent transition-colors duration-150 hover:text-accent/80"
             >
               reset to age
             </button>
@@ -148,19 +380,19 @@ export function CalculatorForm({
       </Field>
 
       <Field label="Savings for a down payment" hint={country.currency}>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
-            {country.symbol}
-          </span>
-          <input
-            type="number"
-            min={0}
-            step={1000}
-            className={`${inputCls} pl-10`}
-            value={state.downPayment}
-            onChange={(e) => set("downPayment", Math.max(0, Number(e.target.value)))}
-          />
-        </div>
+        <MoneyInput
+          value={state.downPayment}
+          symbol={country.symbol}
+          onChange={(n) => set("downPayment", n)}
+          placeholder="e.g. 50,000"
+        />
+        <Chips options={downPresets} value={state.downPayment} onPick={(v) => set("downPayment", v)} />
+        <span className="mt-2 block text-[11px] text-muted">
+          That&apos;s{" "}
+          <span className={downPct >= 20 ? "text-accent" : "text-paper/80"}>≈ {downPct}%</span> of a{" "}
+          {formatMoney(typicalHome, country.currency)} typical local home.{" "}
+          {downPct < 20 && <span className="text-muted">Under 20% usually means mortgage insurance.</span>}
+        </span>
       </Field>
 
       <div className="grid grid-cols-2 gap-4">
@@ -177,23 +409,117 @@ export function CalculatorForm({
         </Field>
 
         <Field label="Monthly debts" hint={country.currency}>
-          <input
-            type="number"
-            min={0}
-            step={50}
-            className={inputCls}
+          <MoneyInput
             value={state.monthlyDebts}
-            onChange={(e) => set("monthlyDebts", Math.max(0, Number(e.target.value)))}
+            symbol={country.symbol}
+            onChange={(n) => set("monthlyDebts", n)}
+            placeholder="0"
           />
         </Field>
       </div>
 
       <p className="pt-1 text-[11px] leading-relaxed text-muted">
         Monthly debts = car loans, student loans, card minimums. They eat into the 36% rule.
-        Comfortable down payment here ≈ 20% of a{" "}
-        {formatMoney(country.priceToIncome * state.annualSalary, country.currency)} typical local
-        home.
       </p>
+
+      {/* Ownership cost assumptions — the fields that were hidden in the engine. */}
+      <div className="rounded-xl border border-white/10 bg-white/[0.02]">
+        <button
+          type="button"
+          onClick={() => setShowCosts((s) => !s)}
+          className="flex w-full items-center gap-2 px-4 py-3 text-left"
+        >
+          <ScalesIcon size={16} className="text-accent" />
+          <span className="text-sm font-medium text-paper">Ownership cost assumptions</span>
+          <span className="ml-auto text-[11px] text-muted">{showCosts ? "hide" : "edit"}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-muted transition-transform duration-150 ease-house ${showCosts ? "rotate-180" : ""}`}>
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {showCosts && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25, ease }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-4 border-t border-white/10 px-4 py-4">
+                <PctRow icon={<ScalesIcon size={15} />} label="Property tax" value={state.propertyTaxPct} max={5} onChange={(v) => set("propertyTaxPct", v)} note="of home value / year" />
+                <PctRow icon={<ShieldIcon size={15} />} label="Home insurance" value={state.insurancePct} max={3} onChange={(v) => set("insurancePct", v)} note="of home value / year" />
+                <PctRow icon={<WrenchIcon size={15} />} label="Maintenance" value={state.maintenancePct} max={4} onChange={(v) => set("maintenancePct", v)} note="the ‘1% rule’" />
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="HOA / strata / mo" hint={country.currency}>
+                    <MoneyInput value={state.monthlyHoa} symbol={country.symbol} onChange={(n) => set("monthlyHoa", n)} placeholder="0" />
+                  </Field>
+                  <Field label="Utilities / mo" hint={country.currency}>
+                    <MoneyInput value={state.monthlyUtilities} symbol={country.symbol} onChange={(n) => set("monthlyUtilities", n)} placeholder="150" />
+                  </Field>
+                </div>
+                <PctRow icon={<BoltIcon size={15} />} label="Rent rises / year" value={state.rentGrowthPct} max={10} onChange={(v) => set("rentGrowthPct", v)} note="how fast rent climbs" />
+                <PctRow icon={<BuildingIcon size={15} />} label="Home price growth" value={state.appreciationPct} max={10} onChange={(v) => set("appreciationPct", v)} note="assumed appreciation" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = defaultForm();
+                    onChange({
+                      ...state,
+                      propertyTaxPct: d.propertyTaxPct,
+                      insurancePct: d.insurancePct,
+                      maintenancePct: d.maintenancePct,
+                      monthlyHoa: d.monthlyHoa,
+                      monthlyUtilities: d.monthlyUtilities,
+                      rentGrowthPct: d.rentGrowthPct,
+                      appreciationPct: d.appreciationPct,
+                    });
+                  }}
+                  className="text-[11px] text-accent transition-colors duration-150 hover:text-accent/80"
+                >
+                  reset to typical figures
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+function PctRow({
+  icon,
+  label,
+  value,
+  max,
+  onChange,
+  note,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  max: number;
+  onChange: (v: number) => void;
+  note: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <span className="text-muted">{icon}</span>
+        <span className="text-sm text-paper/90">{label}</span>
+        <span className="ml-auto font-mono text-xs text-accent tabular-nums">{value}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={max}
+        step={0.1}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1.5 w-full"
+      />
+      <span className="mt-0.5 block text-[10px] text-muted">{note}</span>
     </div>
   );
 }

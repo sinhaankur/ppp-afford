@@ -74,18 +74,30 @@ function Money({ amount, currency }: { amount: number; currency: string }) {
   return <span className="tabular-nums">{formatMoney(c, currency)}</span>;
 }
 
+export interface CostAssumptions {
+  propertyTaxPct: number;
+  insurancePct: number;
+  maintenancePct: number;
+  monthlyHoa: number;
+  monthlyUtilities: number;
+  rentGrowthPct: number;
+  appreciationPct: number;
+}
+
 export function RentVsOwnPanel({
   result,
   country,
   annualSalary,
   annualRatePct,
   downPayment,
+  costs,
 }: {
   result: AffordResult;
   country: Country;
   annualSalary: number;
   annualRatePct: number;
   downPayment: number;
+  costs: CostAssumptions;
 }) {
   const cur = country.currency;
   const sym = country.symbol;
@@ -99,20 +111,20 @@ export function RentVsOwnPanel({
   const [currentRent, setCurrentRent] = useState(
     Math.round(result.comfortableMonthlyRent)
   );
-  const [rentGrowth, setRentGrowth] = useState(3);
   // The home you actually WANT — starts just above what you can carry, to make the
   // squeeze visible immediately. Driven by the local price-to-income norm.
   const [desiredPrice, setDesiredPrice] = useState(
     Math.round(country.priceToIncome * annualSalary)
   );
   const [stayYears, setStayYears] = useState(7);
-  const [appreciation, setAppreciation] = useState(3);
   const [crimeLevel, setCrimeLevel] = useState<CrimeLevel>(2);
 
-  // Cost assumptions (editable via the sliders below, start indicative).
-  const taxPct = 1.0;
-  const insurancePct = 0.4;
-  const maintenancePct = 1.0;
+  // Cost assumptions now come from the form (editable there).
+  const taxPct = costs.propertyTaxPct;
+  const insurancePct = costs.insurancePct;
+  const maintenancePct = costs.maintenancePct;
+  const rentGrowth = costs.rentGrowthPct;
+  const appreciation = costs.appreciationPct;
 
   // The squeeze: what you can carry vs. the home you want (or the specific listing).
   const squeezeTarget = specificPrice != null && specificPrice > 0 ? specificPrice : desiredPrice;
@@ -159,7 +171,7 @@ export function RentVsOwnPanel({
         buyCostPct: country.transferTaxPct ?? 2,
         sellCostPct: (country.commissionPct ?? 4) + 1,
       }),
-    [effectiveRent, rentGrowth, modeledHome, downPayment, annualRatePct, result.mortgageTermYears, appreciation, stayYears, country.transferTaxPct, country.commissionPct]
+    [effectiveRent, rentGrowth, modeledHome, downPayment, annualRatePct, result.mortgageTermYears, taxPct, insurancePct, maintenancePct, appreciation, stayYears, country.transferTaxPct, country.commissionPct]
   );
 
   const pressures = useMemo(
@@ -170,13 +182,13 @@ export function RentVsOwnPanel({
         baseInsurancePct: insurancePct,
         propertyTaxPct: taxPct,
         maintenancePct,
-        monthlyHoa: 0,
-        monthlyUtilities: 150,
+        monthlyHoa: costs.monthlyHoa,
+        monthlyUtilities: costs.monthlyUtilities,
         years: Math.max(stayYears, 10),
         annualAppreciationPct: appreciation,
         insuranceInflationPct: 6, // premiums climb faster than value — the sticky part
       }),
-    [modeledHome, crimeLevel, stayYears, appreciation]
+    [modeledHome, crimeLevel, stayYears, appreciation, insurancePct, taxPct, maintenancePct, costs.monthlyHoa, costs.monthlyUtilities]
   );
 
   const verdictText =
@@ -291,15 +303,6 @@ export function RentVsOwnPanel({
           display={`${sym}${currentRent.toLocaleString()}`}
         />
         <Slider
-          label="Rent rises per year"
-          value={rentGrowth}
-          min={0}
-          max={10}
-          step={0.5}
-          onChange={setRentGrowth}
-          display={`${rentGrowth}%`}
-        />
-        <Slider
           label="Years before you'd move"
           value={stayYears}
           min={2}
@@ -307,16 +310,11 @@ export function RentVsOwnPanel({
           onChange={setStayYears}
           display={`${stayYears} yr`}
         />
-        <Slider
-          label="Home price growth"
-          value={appreciation}
-          min={0}
-          max={10}
-          step={0.5}
-          onChange={setAppreciation}
-          display={`${appreciation}%/yr`}
-        />
       </div>
+      <p className="mt-3 text-[11px] text-muted">
+        Rent rises {rentGrowth}%/yr and home price grows {appreciation}%/yr — change these in the
+        form&apos;s <span className="text-paper/70">Ownership cost assumptions</span>.
+      </p>
 
       {/* THE SQUEEZE */}
       <Squeeze

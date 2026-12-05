@@ -13,7 +13,6 @@ export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
   const [ppp, setPpp] = useState<PppResult | null>(null);
   const [holdingYears, setHoldingYears] = useState(7);
-  const [appreciationPct, setAppreciationPct] = useState(3);
 
   // Fetch live PPP whenever the country changes.
   useEffect(() => {
@@ -90,10 +89,20 @@ export default function Home() {
             annualSalary={form.annualSalary}
             annualRatePct={form.annualRatePct}
             downPayment={form.downPayment}
+            costs={{
+              propertyTaxPct: form.propertyTaxPct,
+              insurancePct: form.insurancePct,
+              maintenancePct: form.maintenancePct,
+              monthlyHoa: form.monthlyHoa,
+              monthlyUtilities: form.monthlyUtilities,
+              rentGrowthPct: form.rentGrowthPct,
+              appreciationPct: form.appreciationPct,
+            }}
           />
 
-          {/* Holding-period + appreciation controls for the machine view */}
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          {/* Holding-period control for the machine view (price growth now lives
+              in the form's Ownership cost assumptions). */}
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <label className="block">
               <span className="text-sm font-medium text-paper/90">
                 Years before you sell — {holdingYears}
@@ -106,20 +115,10 @@ export default function Home() {
                 onChange={(e) => setHoldingYears(Number(e.target.value))}
                 className="mt-2 w-full"
               />
-            </label>
-            <label className="block">
-              <span className="text-sm font-medium text-paper/90">
-                Assumed price growth — {appreciationPct}%/yr
+              <span className="mt-1 block text-[11px] text-muted">
+                Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
+                assumptions.
               </span>
-              <input
-                type="range"
-                min={0}
-                max={10}
-                step={0.5}
-                value={appreciationPct}
-                onChange={(e) => setAppreciationPct(Number(e.target.value))}
-                className="mt-2 w-full"
-              />
             </label>
           </div>
 
@@ -127,7 +126,7 @@ export default function Home() {
             result={result}
             country={country}
             holdingYears={holdingYears}
-            appreciationPct={appreciationPct}
+            appreciationPct={form.appreciationPct}
           />
         </section>
       </div>
