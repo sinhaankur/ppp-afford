@@ -11,29 +11,47 @@ import {
 import { rankWorld } from "@/lib/rank";
 import { formatMoney, formatIntlDollars } from "@/lib/format";
 import { PppResult } from "@/lib/ppp";
+import { useCountUp } from "@/lib/use-count-up";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
+// A short, game-like "level" word for the score, so the number has a feeling.
+function levelFor(score: number): string {
+  if (score >= 90) return "Level 6 · Untouchable";
+  if (score >= 80) return "Level 5 · Comfortable";
+  if (score >= 70) return "Level 4 · Steady";
+  if (score >= 55) return "Level 3 · Climbing";
+  if (score >= 40) return "Level 2 · Squeezed";
+  return "Level 1 · Priced out";
+}
+
 function Stat({
   label,
-  value,
+  amount,
+  currency,
+  valueText,
   sub,
   delay,
 }: {
   label: string;
-  value: string;
+  amount?: number; // if given, counts up and formats as money
+  currency?: string;
+  valueText?: string; // plain text value (e.g. "25 years")
   sub?: string;
   delay: number;
 }) {
+  const counted = useCountUp(amount ?? 0);
+  const display =
+    amount != null && currency != null ? formatMoney(counted, currency) : valueText ?? "—";
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay, ease }}
-      className="rounded-2xl bg-white/[0.04] border border-white/10 p-5"
+      className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 hover:border-accent/30 transition-colors duration-150"
     >
       <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-paper tabular-nums">{value}</div>
+      <div className="mt-1 text-2xl font-semibold text-paper tabular-nums">{display}</div>
       {sub && <div className="mt-1 text-xs text-muted">{sub}</div>}
     </motion.div>
   );
@@ -68,7 +86,9 @@ export function ResultPanel({
       >
         <ScoreRing score={score} grade={grade} />
         <div className="min-w-0">
-          <div className="text-xs uppercase tracking-wider text-muted">Affordability score</div>
+          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
+            {levelFor(score)}
+          </div>
           <div className="mt-1 text-lg font-medium text-paper">
             Housing in <span className="text-accent">{country.name}</span> is{" "}
             {score >= 70 ? "well within reach" : score >= 45 ? "a stretch but doable" : "a hard climb"}{" "}
@@ -85,25 +105,28 @@ export function ResultPanel({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Stat
           label="Comfortable rent / month"
-          value={formatMoney(result.comfortableMonthlyRent, country.currency)}
+          amount={result.comfortableMonthlyRent}
+          currency={country.currency}
           sub={`up to ${formatMoney(result.stretchMonthlyRent, country.currency)} if you stretch`}
           delay={0.05}
         />
         <Stat
           label="Home you could buy"
-          value={formatMoney(result.maxHomePrice, country.currency)}
+          amount={result.maxHomePrice}
+          currency={country.currency}
           sub={`${formatMoney(result.maxLoan, country.currency)} loan + your down payment`}
           delay={0.1}
         />
         <Stat
           label="Max housing payment / month"
-          value={formatMoney(result.maxMonthlyHousingPayment, country.currency)}
+          amount={result.maxMonthlyHousingPayment}
+          currency={country.currency}
           sub={`the ${result.bindingRatio === "front" ? "28%" : "36%"} rule is your ceiling`}
           delay={0.15}
         />
         <Stat
           label="Mortgage term"
-          value={`${result.mortgageTermYears} years`}
+          valueText={`${result.mortgageTermYears} years`}
           sub="set by your age vs. retirement"
           delay={0.2}
         />
@@ -184,7 +207,9 @@ function ScoreRing({ score, grade }: { score: number; grade: string }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold text-paper tabular-nums">{score}</span>
+        <span className="text-2xl font-bold text-paper tabular-nums">
+          {Math.round(useCountUp(score))}
+        </span>
         <span className="text-xs text-accent font-semibold">{grade}</span>
       </div>
     </div>

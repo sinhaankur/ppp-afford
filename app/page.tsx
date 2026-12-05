@@ -49,16 +49,22 @@ export default function Home() {
     <main className="mx-auto max-w-5xl px-6 py-12 md:py-20">
       <header className="mb-10 md:mb-14">
         <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-          Housing · Rent · PPP
+          The housing game · Housing · Rent · PPP
         </div>
         <h1 className="mt-3 text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight">
           Can I afford to live there?
         </h1>
         <p className="mt-4 max-w-2xl text-base md:text-lg text-paper/70 leading-relaxed">
-          Your salary and a country. We show the home you could buy and the rent you could
-          comfortably carry — adjusted for purchasing power so the numbers mean the same thing
-          everywhere. And we show you where the money really goes.
+          Enter your salary and a country. Get your{" "}
+          <span className="text-paper">affordability score</span>, unlock the home tier you&apos;ve
+          reached, see your <span className="text-paper">world rank</span> — then watch where the
+          money really goes. Every number is real: live World Bank data, the actual lender math.
         </p>
+        <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-mono uppercase tracking-wider text-muted">
+          <span className="rounded-full border border-white/10 px-3 py-1">1 · Enter salary</span>
+          <span className="rounded-full border border-white/10 px-3 py-1">2 · Get your score</span>
+          <span className="rounded-full border border-white/10 px-3 py-1">3 · See the machine</span>
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-12">
