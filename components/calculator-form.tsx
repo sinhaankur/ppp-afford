@@ -10,6 +10,8 @@ export interface FormState {
   downPayment: number;
   annualRatePct: number;
   monthlyDebts: number;
+  // null = derive the term from age (the default). A number overrides it.
+  termOverrideYears: number | null;
 }
 
 export function defaultForm(): FormState {
@@ -20,7 +22,13 @@ export function defaultForm(): FormState {
     downPayment: 50000,
     annualRatePct: 6.5,
     monthlyDebts: 0,
+    termOverrideYears: null,
   };
+}
+
+// The mortgage term from age, mirrored here so the form can show the default.
+function termFromAge(age: number): number {
+  return Math.min(30, Math.max(5, 70 - age));
 }
 
 function Field({
@@ -110,6 +118,32 @@ export function CalculatorForm({
         />
         <span className="mt-1 block text-[11px] text-muted">
           A longer runway to retirement means a longer mortgage — and a bigger home within reach.
+        </span>
+      </Field>
+
+      <Field
+        label={`Mortgage term — ${state.termOverrideYears ?? termFromAge(state.age)} years`}
+        hint={state.termOverrideYears == null ? "auto from age" : "manual"}
+      >
+        <input
+          type="range"
+          min={5}
+          max={30}
+          value={state.termOverrideYears ?? termFromAge(state.age)}
+          onChange={(e) => set("termOverrideYears", Number(e.target.value))}
+          className="w-full"
+        />
+        <span className="mt-1 flex items-center justify-between text-[11px] text-muted">
+          <span>A shorter term means less lifetime interest; a longer one, a bigger loan.</span>
+          {state.termOverrideYears != null && (
+            <button
+              type="button"
+              onClick={() => set("termOverrideYears", null)}
+              className="ml-2 shrink-0 text-accent hover:underline"
+            >
+              reset to age
+            </button>
+          )}
         </span>
       </Field>
 

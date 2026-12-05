@@ -1,0 +1,191 @@
+// Custom inline line icons — stroke 1.5, currentColor, 24×24 viewBox.
+// No emoji, no icon-font dependency. House rule: custom SVG marks only.
+// Each is a function component taking standard SVG props (className, etc.).
+
+import { SVGProps } from "react";
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+
+function base({ size = 20, ...props }: IconProps) {
+  return {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.5,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    ...props,
+  };
+}
+
+/** A home / roof — the house itself. */
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 11.5 12 4l8 7.5" />
+      <path d="M6 10v9h12v-9" />
+      <path d="M10 19v-5h4v5" />
+    </svg>
+  );
+}
+
+/** A shield — insurance / protection. */
+export function ShieldIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3 5 5.5v5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9v-5L12 3Z" />
+      <path d="m9 11.5 2 2 4-4" />
+    </svg>
+  );
+}
+
+/** Scales of justice — property tax / assessment. */
+export function ScalesIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3v17" />
+      <path d="M6 20h12" />
+      <path d="M5 6h14" />
+      <path d="M5 6 2.5 12h5L5 6Z" />
+      <path d="M19 6l-2.5 6h5L19 6Z" />
+    </svg>
+  );
+}
+
+/** A wrench — maintenance / repairs. */
+export function WrenchIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M15.5 4.5a4 4 0 0 0-5 5l-6 6a1.8 1.8 0 0 0 2.5 2.5l6-6a4 4 0 0 0 5-5l-2.6 2.6-2.2-.4-.4-2.2 2.7-2.4Z" />
+    </svg>
+  );
+}
+
+/** Stacked coins — opportunity cost / money over time. */
+export function CoinsIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <ellipse cx="9" cy="6" rx="5" ry="2.2" />
+      <path d="M4 6v4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2V6" />
+      <path d="M4 10v4c0 1.2 2.2 2.2 5 2.2 1 0 1.9-.1 2.7-.4" />
+      <ellipse cx="16" cy="15" rx="5" ry="2.2" />
+      <path d="M11 15v3c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3" />
+    </svg>
+  );
+}
+
+/** People in a block — neighbourhood / crime level. */
+export function CrimeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="9" cy="8" r="2.5" />
+      <path d="M4.5 19a4.5 4.5 0 0 1 9 0" />
+      <circle cx="17" cy="9" r="2" />
+      <path d="M15 19a4 4 0 0 1 6-3.2" />
+    </svg>
+  );
+}
+
+/** A building with units — HOA / strata. */
+export function BuildingIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16" />
+      <path d="M15 11h3a1 1 0 0 1 1 1v9" />
+      <path d="M3 21h18" />
+      <path d="M8 8h1M11 8h1M8 12h1M11 12h1M8 16h1M11 16h1" />
+    </svg>
+  );
+}
+
+/** A lightning bolt — extra utilities. */
+export function BoltIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M13 3 5 13h5l-1 8 8-10h-5l1-8Z" />
+    </svg>
+  );
+}
+
+/** Two arrows crossing — the rent-vs-own comparison. */
+export function CompareIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 7h11l-3-3M20 17H9l3 3" />
+    </svg>
+  );
+}
+
+/** A key — ownership. */
+export function KeyIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="8" cy="8" r="4" />
+      <path d="m11 11 8 8M16 16l2-2M18 18l2-2" />
+    </svg>
+  );
+}
+
+/** A trending-up line — rising cost. */
+export function TrendUpIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 17 9 11l4 4 8-8" />
+      <path d="M16 7h5v5" />
+    </svg>
+  );
+}
+
+/** A bank building with columns — the lender. */
+export function BankIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 9 12 4l9 5" />
+      <path d="M4 9h16" />
+      <path d="M5 9v8M9.5 9v8M14.5 9v8M19 9v8" />
+      <path d="M3 20h18M3.5 17h17" />
+    </svg>
+  );
+}
+
+/** A handshake-ish tag — the agents / commission. */
+export function TagIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 4h7l9 9-7 7-9-9V4Z" />
+      <circle cx="8" cy="8" r="1.4" />
+    </svg>
+  );
+}
+
+/** A government / civic dome — the state / transfer tax. */
+export function CivicIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3c2 1.5 3 3 3 4H9c0-1 1-2.5 3-4Z" />
+      <path d="M5 11h14" />
+      <path d="M6 11v7M10 11v7M14 11v7M18 11v7" />
+      <path d="M4 18h16M4 21h16" />
+    </svg>
+  );
+}
+
+/** A person — equity / you. */
+export function UserIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  );
+}
+
+export const COST_ICONS: Record<string, (p: IconProps) => JSX.Element> = {
+  tax: ScalesIcon,
+  insurance: ShieldIcon,
+  maintenance: WrenchIcon,
+  hoa: BuildingIcon,
+  utilities: BoltIcon,
+};

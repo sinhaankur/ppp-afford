@@ -21,6 +21,9 @@ export interface AffordInput {
   downPayment: number; // cash, in LOCAL currency
   annualRatePct: number; // mortgage interest rate, %
   monthlyDebts: number; // existing recurring debts, LOCAL currency
+  // Optional: override the age-derived mortgage term. When set, the loan uses this
+  // term instead of mortgageTermFromAge(age). Still clamped to a sane 5–30yr range.
+  termOverrideYears?: number;
 }
 
 export interface AffordResult {
@@ -62,7 +65,7 @@ function loanFromPayment(monthlyPayment: number, annualRatePct: number, years: n
 }
 
 export function computeAffordability(input: AffordInput): AffordResult {
-  const { annualSalary, age, downPayment, annualRatePct, monthlyDebts } = input;
+  const { annualSalary, age, downPayment, annualRatePct, monthlyDebts, termOverrideYears } = input;
   const grossMonthlyIncome = Math.max(0, annualSalary) / 12;
 
   // Rent is simple and income-driven.
@@ -78,7 +81,10 @@ export function computeAffordability(input: AffordInput): AffordResult {
   // Strip the non-P&I overhead to isolate what can service the loan.
   const maxPAndI = maxMonthlyHousingPayment * (1 - NON_PI_OVERHEAD);
 
-  const mortgageTermYears = mortgageTermFromAge(age);
+  const mortgageTermYears =
+    termOverrideYears != null
+      ? Math.min(30, Math.max(5, Math.round(termOverrideYears)))
+      : mortgageTermFromAge(age);
   const maxLoan = loanFromPayment(maxPAndI, annualRatePct, mortgageTermYears);
   const maxHomePrice = maxLoan + Math.max(0, downPayment);
 

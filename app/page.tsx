@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalculatorForm, FormState, defaultForm } from "@/components/calculator-form";
 import { ResultPanel } from "@/components/result-panel";
 import { MachinePanel } from "@/components/machine-panel";
+import { RentVsOwnPanel } from "@/components/rent-vs-own-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
@@ -41,6 +42,7 @@ export default function Home() {
         downPayment: form.downPayment,
         annualRatePct: form.annualRatePct,
         monthlyDebts: form.monthlyDebts,
+        termOverrideYears: form.termOverrideYears ?? undefined,
       }),
     [form]
   );
@@ -78,6 +80,16 @@ export default function Home() {
             country={country}
             annualSalary={form.annualSalary}
             ppp={ppp}
+          />
+
+          {/* Now vs. later — current expense vs. future expense, the squeeze,
+              and the costs you don't control (crime → insurance, tax mismatch). */}
+          <RentVsOwnPanel
+            result={result}
+            country={country}
+            annualSalary={form.annualSalary}
+            annualRatePct={form.annualRatePct}
+            downPayment={form.downPayment}
           />
 
           {/* Holding-period + appreciation controls for the machine view */}
