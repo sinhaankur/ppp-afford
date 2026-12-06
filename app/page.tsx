@@ -12,9 +12,11 @@ import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
 import { Reveal } from "@/components/reveal";
 import { SectionNav } from "@/components/section-nav";
+import { LiveDataPanel } from "@/components/live-data-panel";
 
 const NAV = [
   { id: "score", label: "Your score" },
+  { id: "live", label: "Country, live" },
   { id: "household", label: "Who lives here" },
   { id: "rent-vs-own", label: "Rent vs own" },
   { id: "machine", label: "The machine" },
@@ -97,6 +99,12 @@ export default function Home() {
               annualSalary={form.annualSalary}
               ppp={ppp}
             />
+          </Reveal>
+
+          {/* Country, live — real keyless feeds (rates, CPI, population, migration,
+              jobs) + the land-scarcity story, each with source + graceful fallback. */}
+          <Reveal id="live">
+            <LiveDataPanel country={country} />
           </Reveal>
 
           {/* Who lives here — single vs dual income, dependents, and the car a
