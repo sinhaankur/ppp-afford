@@ -6,6 +6,7 @@ import { ResultPanel } from "@/components/result-panel";
 import { MachinePanel } from "@/components/machine-panel";
 import { RentVsOwnPanel } from "@/components/rent-vs-own-panel";
 import { HouseAnalysisPanel } from "@/components/house-analysis-panel";
+import { HouseholdPanel } from "@/components/household-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
@@ -80,6 +81,26 @@ export default function Home() {
             country={country}
             annualSalary={form.annualSalary}
             ppp={ppp}
+          />
+
+          {/* Who lives here — single vs dual income, dependents, and the car a
+              family outside a transit core can't skip. Moves the reach honestly. */}
+          <HouseholdPanel
+            country={country}
+            primaryAnnualSalary={form.annualSalary}
+            age={form.age}
+            downPayment={form.downPayment}
+            annualRatePct={form.annualRatePct}
+            monthlyDebts={form.monthlyDebts}
+            termOverrideYears={form.termOverrideYears}
+            incomeMode={form.incomeMode}
+            secondAnnualSalary={form.secondAnnualSalary}
+            dependents={form.dependents}
+            needsCar={form.needsCar}
+            cars={form.cars}
+            carPaymentEach={form.carPaymentEach}
+            carRunningEach={form.carRunningEach}
+            onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
           />
 
           {/* Now vs. later — current expense vs. future expense, the squeeze,

@@ -25,6 +25,14 @@ export interface FormState {
   monthlyUtilities: number;
   rentGrowthPct: number;
   appreciationPct: number;
+  // Household — who actually lives here (drives the single-vs-dual reach + car/kids).
+  incomeMode: "single" | "dual";
+  secondAnnualSalary: number;
+  dependents: number;
+  needsCar: boolean;
+  cars: number;
+  carPaymentEach: number;
+  carRunningEach: number;
 }
 
 export function defaultForm(): FormState {
@@ -44,6 +52,13 @@ export function defaultForm(): FormState {
     monthlyUtilities: 150,
     rentGrowthPct: 3,
     appreciationPct: 3,
+    incomeMode: "single",
+    secondAnnualSalary: 60000,
+    dependents: 0,
+    needsCar: false,
+    cars: 1,
+    carPaymentEach: 450,
+    carRunningEach: 350,
   };
 }
 
