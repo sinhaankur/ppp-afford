@@ -63,7 +63,7 @@ export default function Home() {
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12 md:py-20">
+    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-6 md:py-20">
       <Reveal className="mb-10 md:mb-14" y={20}>
       <header>
         <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
@@ -86,8 +86,8 @@ export default function Home() {
       </header>
       </Reveal>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-12">
-        <section className="lg:sticky lg:top-12 h-fit rounded-2xl bg-white/[0.03] border border-white/10 p-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,420px)_1fr] gap-6 lg:gap-10">
+        <section className="lg:sticky lg:top-12 h-fit rounded-2xl bg-white/[0.03] border border-white/10 p-5 sm:p-6">
           <CalculatorForm state={form} onChange={setForm} />
         </section>
 

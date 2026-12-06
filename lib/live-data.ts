@@ -25,6 +25,7 @@ export interface LiveMetric {
 export interface LiveData {
   code: string;
   policyRate: LiveMetric; // central-bank policy rate (%)
+  mortgageRate: LiveMetric; // typical 5-year conventional mortgage (%) — CA: BoC Valet
   inflation: LiveMetric; // CPI inflation (%)
   populationGrowth: LiveMetric; // annual %
   netMigration: LiveMetric; // people/year
@@ -51,19 +52,19 @@ async function wbLatest(code: string, indicator: string): Promise<{ value: numbe
   }
 }
 
-/** Bank of Canada policy rate (target for the overnight rate), most recent. */
-async function bocPolicyRate(): Promise<{ value: number; year: number } | null> {
+/** Bank of Canada Valet — most recent observation for any series ID (keyless).
+ *  V39079 = overnight target rate; V80691335 = 5-year conventional mortgage. */
+async function bocSeries(series: string): Promise<{ value: number; year: number } | null> {
   try {
-    // V39079 = Target for the overnight rate (daily).
     const res = await fetch(
-      "https://www.bankofcanada.ca/valet/observations/V39079/json?recent=1",
+      `https://www.bankofcanada.ca/valet/observations/${series}/json?recent=1`,
       { next: { revalidate: 60 * 60 * 12 } }
     );
     if (!res.ok) return null;
     const json = (await res.json()) as { observations: Array<Record<string, { v: string } | string>> };
     const obs = json.observations?.[json.observations.length - 1];
     if (!obs) return null;
-    const raw = (obs["V39079"] as { v: string })?.v;
+    const raw = (obs[series] as { v: string })?.v;
     const date = obs["d"] as string;
     const value = raw != null ? Number(raw) : NaN;
     return isFinite(value) ? { value, year: Number((date || "").slice(0, 4)) } : null;
@@ -81,12 +82,13 @@ export async function fetchLiveData(code: string): Promise<LiveData> {
     unit,
   });
 
-  const [cpi, popG, netM, unemp, boc] = await Promise.all([
+  const [cpi, popG, netM, unemp, boc, bocMtg] = await Promise.all([
     wbLatest(code, "FP.CPI.TOTL.ZG"),
     wbLatest(code, "SP.POP.GROW"),
     wbLatest(code, "SM.POP.NETM"),
     wbLatest(code, "SL.UEM.TOTL.ZS"),
-    code === "CA" ? bocPolicyRate() : Promise.resolve(null),
+    code === "CA" ? bocSeries("V39079") : Promise.resolve(null),
+    code === "CA" ? bocSeries("V80691335") : Promise.resolve(null), // 5yr conventional mortgage
   ]);
 
   const policyRate: LiveMetric = boc
@@ -96,9 +98,15 @@ export async function fetchLiveData(code: string): Promise<LiveData> {
       ? { value: c.policyRate, year: null, live: false, unit: "%" }
       : na("%", c?.avgMortgageRate ?? null);
 
+  const mortgageRate: LiveMetric = bocMtg
+    ? { value: bocMtg.value, year: bocMtg.year, live: true, unit: "%" }
+    : // elsewhere: the bundled typical mortgage rate (not live, but honest).
+      na("%", c?.avgMortgageRate ?? null);
+
   return {
     code,
     policyRate,
+    mortgageRate,
     inflation: cpi
       ? { value: cpi.value, year: cpi.year, live: true, unit: "%" }
       : na("%", 3),

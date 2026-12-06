@@ -411,28 +411,26 @@ export function CalculatorForm({
         </span>
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={`Mortgage rate — ${state.annualRatePct}%`} hint="country avg">
-          <input
-            type="range"
-            min={0}
-            max={40}
-            step={0.1}
-            value={state.annualRatePct}
-            onChange={(e) => set("annualRatePct", Number(e.target.value))}
-            className="w-full"
-          />
-        </Field>
+      <Field label={`Mortgage rate — ${state.annualRatePct}%`} hint="country avg">
+        <input
+          type="range"
+          min={0}
+          max={40}
+          step={0.1}
+          value={state.annualRatePct}
+          onChange={(e) => set("annualRatePct", Number(e.target.value))}
+          className="w-full"
+        />
+      </Field>
 
-        <Field label="Monthly debts" hint={country.currency}>
-          <MoneyInput
-            value={state.monthlyDebts}
-            symbol={country.symbol}
-            onChange={(n) => set("monthlyDebts", n)}
-            placeholder="0"
-          />
-        </Field>
-      </div>
+      <Field label="Monthly debts" hint={country.currency}>
+        <MoneyInput
+          value={state.monthlyDebts}
+          symbol={country.symbol}
+          onChange={(n) => set("monthlyDebts", n)}
+          placeholder="0"
+        />
+      </Field>
 
       <p className="pt-1 text-[11px] leading-relaxed text-muted">
         Monthly debts = car loans, student loans, card minimums. They eat into the 36% rule.

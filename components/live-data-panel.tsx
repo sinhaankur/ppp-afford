@@ -44,6 +44,7 @@ export function LiveDataPanel({ country }: { country: Country }) {
   const rows: { icon: (p: { className?: string }) => JSX.Element; label: string; metric?: LiveMetric; src: { label: string; url: string } }[] = data
     ? [
         { icon: BankIcon, label: "Central-bank policy rate", metric: data.policyRate, src: { label: "Bank of Canada / World Bank", url: "https://www.bankofcanada.ca/rates/" } },
+        { icon: BankIcon, label: "5-year mortgage rate", metric: data.mortgageRate, src: { label: "Bank of Canada Valet V80691335", url: "https://www.bankofcanada.ca/rates/interest-rates/" } },
         { icon: TrendUpIcon, label: "Inflation (CPI)", metric: data.inflation, src: { label: "World Bank FP.CPI.TOTL.ZG", url: "https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG" } },
         { icon: HouseholdIcon, label: "Population growth", metric: data.populationGrowth, src: { label: "World Bank SP.POP.GROW", url: "https://data.worldbank.org/indicator/SP.POP.GROW" } },
         { icon: HouseholdIcon, label: "Net migration", metric: data.netMigration, src: { label: "World Bank SM.POP.NETM", url: "https://data.worldbank.org/indicator/SM.POP.NETM" } },
