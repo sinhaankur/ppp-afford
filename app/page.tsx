@@ -5,6 +5,7 @@ import { CalculatorForm, FormState, defaultForm } from "@/components/calculator-
 import { ResultPanel } from "@/components/result-panel";
 import { MachinePanel } from "@/components/machine-panel";
 import { RentVsOwnPanel } from "@/components/rent-vs-own-panel";
+import { HouseAnalysisPanel } from "@/components/house-analysis-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
@@ -128,6 +129,15 @@ export default function Home() {
             holdingYears={holdingYears}
             appreciationPct={form.appreciationPct}
           />
+
+          {/* Drill down a SPECIFIC property — paste a listing's numbers, rent or
+              buy, and see every factor (bank's cut, tax-vs-risk, commute, …). */}
+          <HouseAnalysisPanel
+            country={country}
+            annualSalary={form.annualSalary}
+            annualRatePct={form.annualRatePct}
+            downPayment={form.downPayment}
+          />
         </section>
       </div>
 
@@ -147,6 +157,18 @@ export default function Home() {
           </a>{" "}
           (indicator PA.NUS.PPP). Typical home price-to-income ratios are indicative figures from
           Numbeo, 2025. This is an educational estimate, not financial advice or a loan offer.
+        </p>
+        <p className="mt-4 text-paper/50">
+          Built by{" "}
+          <a
+            href="https://www.sinhaankur.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent hover:underline"
+          >
+            sinhaankur
+          </a>
+          .
         </p>
       </footer>
     </main>

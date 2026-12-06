@@ -29,11 +29,12 @@ export interface FormState {
 
 export function defaultForm(): FormState {
   return {
-    countryCode: "US",
+    // Defaults to Canada — the app's primary audience. CAD figures throughout.
+    countryCode: "CA",
     annualSalary: 90000,
     age: 30,
-    downPayment: 50000,
-    annualRatePct: 6.5,
+    downPayment: 60000,
+    annualRatePct: 5.5,
     monthlyDebts: 0,
     termOverrideYears: null,
     propertyTaxPct: 1.0,

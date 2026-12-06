@@ -40,6 +40,11 @@ input[type="range"] {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   outline: none;
+  /* Let a vertical swipe scroll the PAGE even when the finger lands on a slider.
+     The form is mostly full-width sliders, and without this a touch that starts on
+     one swallows the scroll — it feels like the page is frozen on mobile. The thumb
+     still drags horizontally. */
+  touch-action: pan-y;
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;

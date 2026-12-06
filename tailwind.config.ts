@@ -7,6 +7,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        // small-phone breakpoint, so 3-up number rows can collapse to 1-up
+        // on the narrowest screens without cramping long currency figures.
+        xs: "420px",
+      },
       colors: {
         ink: "#0d0f14",
         paper: "#f7f5f0",
