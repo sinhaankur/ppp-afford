@@ -9,7 +9,20 @@
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
 }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Anchored sections clear the sticky section nav when jumped to. */
+[id="score"], [id="household"], [id="rent-vs-own"], [id="machine"], [id="property"] {
+  scroll-margin-top: 72px;
+}
+
+/* Hide the scrollbar on the horizontal section-nav scroller (still scrollable). */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 body {
   background: #0d0f14;

@@ -10,6 +10,16 @@ import { HouseholdPanel } from "@/components/household-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
 import { PppResult } from "@/lib/ppp";
+import { Reveal } from "@/components/reveal";
+import { SectionNav } from "@/components/section-nav";
+
+const NAV = [
+  { id: "score", label: "Your score" },
+  { id: "household", label: "Who lives here" },
+  { id: "rent-vs-own", label: "Rent vs own" },
+  { id: "machine", label: "The machine" },
+  { id: "property", label: "A specific home" },
+];
 
 export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
@@ -50,7 +60,8 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-12 md:py-20">
-      <header className="mb-10 md:mb-14">
+      <Reveal className="mb-10 md:mb-14" y={20}>
+      <header>
         <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
           The housing game · Housing · Rent · PPP
         </div>
@@ -69,6 +80,7 @@ export default function Home() {
           <span className="rounded-full border border-white/10 px-3 py-1">3 · See the machine</span>
         </div>
       </header>
+      </Reveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,380px)_1fr] gap-8 lg:gap-12">
         <section className="lg:sticky lg:top-12 h-fit rounded-2xl bg-white/[0.03] border border-white/10 p-6">
@@ -76,89 +88,100 @@ export default function Home() {
         </section>
 
         <section>
-          <ResultPanel
-            result={result}
-            country={country}
-            annualSalary={form.annualSalary}
-            ppp={ppp}
-          />
+          <SectionNav sections={NAV} />
+
+          <Reveal id="score">
+            <ResultPanel
+              result={result}
+              country={country}
+              annualSalary={form.annualSalary}
+              ppp={ppp}
+            />
+          </Reveal>
 
           {/* Who lives here — single vs dual income, dependents, and the car a
               family outside a transit core can't skip. Moves the reach honestly. */}
-          <HouseholdPanel
-            country={country}
-            primaryAnnualSalary={form.annualSalary}
-            age={form.age}
-            downPayment={form.downPayment}
-            annualRatePct={form.annualRatePct}
-            monthlyDebts={form.monthlyDebts}
-            termOverrideYears={form.termOverrideYears}
-            incomeMode={form.incomeMode}
-            secondAnnualSalary={form.secondAnnualSalary}
-            dependents={form.dependents}
-            needsCar={form.needsCar}
-            cars={form.cars}
-            carPaymentEach={form.carPaymentEach}
-            carRunningEach={form.carRunningEach}
-            onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-          />
+          <Reveal id="household">
+            <HouseholdPanel
+              country={country}
+              primaryAnnualSalary={form.annualSalary}
+              age={form.age}
+              downPayment={form.downPayment}
+              annualRatePct={form.annualRatePct}
+              monthlyDebts={form.monthlyDebts}
+              termOverrideYears={form.termOverrideYears}
+              incomeMode={form.incomeMode}
+              secondAnnualSalary={form.secondAnnualSalary}
+              dependents={form.dependents}
+              needsCar={form.needsCar}
+              cars={form.cars}
+              carPaymentEach={form.carPaymentEach}
+              carRunningEach={form.carRunningEach}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            />
+          </Reveal>
 
           {/* Now vs. later — current expense vs. future expense, the squeeze,
               and the costs you don't control (crime → insurance, tax mismatch). */}
-          <RentVsOwnPanel
-            result={result}
-            country={country}
-            annualSalary={form.annualSalary}
-            annualRatePct={form.annualRatePct}
-            downPayment={form.downPayment}
-            costs={{
-              propertyTaxPct: form.propertyTaxPct,
-              insurancePct: form.insurancePct,
-              maintenancePct: form.maintenancePct,
-              monthlyHoa: form.monthlyHoa,
-              monthlyUtilities: form.monthlyUtilities,
-              rentGrowthPct: form.rentGrowthPct,
-              appreciationPct: form.appreciationPct,
-            }}
-          />
+          <Reveal id="rent-vs-own">
+            <RentVsOwnPanel
+              result={result}
+              country={country}
+              annualSalary={form.annualSalary}
+              annualRatePct={form.annualRatePct}
+              downPayment={form.downPayment}
+              costs={{
+                propertyTaxPct: form.propertyTaxPct,
+                insurancePct: form.insurancePct,
+                maintenancePct: form.maintenancePct,
+                monthlyHoa: form.monthlyHoa,
+                monthlyUtilities: form.monthlyUtilities,
+                rentGrowthPct: form.rentGrowthPct,
+                appreciationPct: form.appreciationPct,
+              }}
+            />
+          </Reveal>
 
-          {/* Holding-period control for the machine view (price growth now lives
-              in the form's Ownership cost assumptions). */}
-          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-            <label className="block">
-              <span className="text-sm font-medium text-paper/90">
-                Years before you sell — {holdingYears}
-              </span>
-              <input
-                type="range"
-                min={2}
-                max={30}
-                value={holdingYears}
-                onChange={(e) => setHoldingYears(Number(e.target.value))}
-                className="mt-2 w-full"
-              />
-              <span className="mt-1 block text-[11px] text-muted">
-                Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
-                assumptions.
-              </span>
-            </label>
-          </div>
+          <Reveal id="machine">
+            {/* Holding-period control for the machine view. */}
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+              <label className="block">
+                <span className="text-sm font-medium text-paper/90">
+                  Years before you sell — {holdingYears}
+                </span>
+                <input
+                  type="range"
+                  min={2}
+                  max={30}
+                  value={holdingYears}
+                  onChange={(e) => setHoldingYears(Number(e.target.value))}
+                  className="mt-2 w-full"
+                />
+                <span className="mt-1 block text-[11px] text-muted">
+                  Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
+                  assumptions.
+                </span>
+              </label>
+            </div>
 
-          <MachinePanel
-            result={result}
-            country={country}
-            holdingYears={holdingYears}
-            appreciationPct={form.appreciationPct}
-          />
+            <MachinePanel
+              result={result}
+              country={country}
+              holdingYears={holdingYears}
+              appreciationPct={form.appreciationPct}
+            />
+          </Reveal>
 
           {/* Drill down a SPECIFIC property — paste a listing's numbers, rent or
               buy, and see every factor (bank's cut, tax-vs-risk, commute, …). */}
-          <HouseAnalysisPanel
-            country={country}
-            annualSalary={form.annualSalary}
-            annualRatePct={form.annualRatePct}
-            downPayment={form.downPayment}
-          />
+          <Reveal id="property">
+            <HouseAnalysisPanel
+              country={country}
+              annualSalary={form.annualSalary}
+              annualRatePct={form.annualRatePct}
+              downPayment={form.downPayment}
+            />
+          </Reveal>
         </section>
       </div>
 
