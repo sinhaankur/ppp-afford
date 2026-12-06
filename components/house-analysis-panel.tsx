@@ -38,6 +38,7 @@ import {
 } from "@/components/icons";
 import { Accordion, AccordionItemDef } from "@/components/accordion";
 import { LifeCycleView } from "@/components/life-cycle-view";
+import { PaymentTeardown } from "@/components/payment-teardown";
 
 type IconCmp = (p: SVGProps<SVGSVGElement> & { size?: number }) => JSX.Element;
 
@@ -430,11 +431,10 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
         </div>
       )}
 
-      {/* Headline */}
-      <div className="mt-6 rounded-xl border border-accent/30 bg-accent/[0.06] p-4">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-accent">All-in, now</div>
-        <div className="mt-1 text-3xl font-semibold">{fmt(r.monthlyAllIn)}<span className="text-base text-paper/60">/mo</span></div>
-        <p className="mt-1.5 text-sm text-paper/75 leading-relaxed">{r.headline}</p>
+      {/* Payment teardown — the monthly payment taken apart into labelled layers. */}
+      <div className="mt-6">
+        <PaymentTeardown r={r} currency={cur} onJump={(s) => setSection(s)} />
+        <p className="mt-2 text-sm text-paper/75 leading-relaxed">{r.headline}</p>
       </div>
 
       {/* Everything below reads one idea at a time — a clean accordion. */}
