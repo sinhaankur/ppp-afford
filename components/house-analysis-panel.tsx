@@ -31,7 +31,13 @@ import {
   CrimeIcon,
   TrendUpIcon,
   ExternalIcon,
+  ClockIcon,
+  RoadIcon,
+  TimelinesIcon,
+  ChevronIcon,
 } from "@/components/icons";
+import { Accordion, AccordionItemDef } from "@/components/accordion";
+import { LifeCycleView } from "@/components/life-cycle-view";
 
 type IconCmp = (p: SVGProps<SVGSVGElement> & { size?: number }) => JSX.Element;
 
@@ -44,7 +50,7 @@ const FACTOR_ICON: Record<string, IconCmp> = {
   maintenance: WrenchIcon,
   hoa: BuildingIcon,
   utilities: BoltIcon,
-  commute: TrendUpIcon,
+  commute: RoadIcon,
 };
 
 interface Props {
@@ -66,6 +72,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
   const [commuteKm, setCommuteKm] = useState(18);
   const [commuteMins, setCommuteMins] = useState(35);
   const [residency, setResidency] = useState<Residency>("citizen");
+  const [section, setSection] = useState<string | null>("bank");
   const [open, setOpen] = useState<string | null>(null);
   const [showYears, setShowYears] = useState(false);
 
@@ -110,6 +117,212 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
   );
 
   const r = useMemo(() => computeHouseAnalysis(input), [input]);
+
+  // The output, as clean accordion sections — one idea open at a time.
+  const sections: AccordionItemDef[] = [];
+
+  if (r.bank) {
+    sections.push({
+      id: "bank",
+      icon: BankIcon,
+      title: "How the bank makes money on you",
+      summary: `${fmt(r.bank.totalInterest)} of interest over ${input.termYears} years`,
+      badge: `${r.bank.interestSharePct.toFixed(0)}% interest`,
+      children: (
+        <div className="space-y-3">
+          <p className="text-sm text-paper/75 leading-relaxed">
+            You borrow {fmt(r.bank.loan)}. Over {input.termYears} years you hand back{" "}
+            {fmt(r.bank.totalPaid)} — and {fmt(r.bank.totalInterest)} of that is pure interest, the
+            bank&apos;s profit. Early on, almost every payment is interest; you barely own anything yet.
+          </p>
+          <div className="grid grid-cols-1 xs:grid-cols-3 gap-2 text-center">
+            <Stat label="You repay in total" value={fmt(r.bank.totalPaid)} />
+            <Stat label="Goes to the bank" value={fmt(r.bank.totalInterest)} accent />
+            <Stat label="Of every payment" value={`${r.bank.interestSharePct.toFixed(0)}%`} />
+          </div>
+          <AmortBars schedule={r.bank.schedule} fmt={fmt} />
+          <p className="text-xs text-paper/60 leading-relaxed">
+            Year 1: {fmt(r.bank.firstYearInterest)} interest vs only {fmt(r.bank.firstYearPrincipal)}{" "}
+            building your equity. That&apos;s the front-loading.
+          </p>
+          <button onClick={() => setShowYears((s) => !s)} className="text-xs text-accent hover:underline">
+            {showYears ? "Hide" : "Show"} every year
+          </button>
+          {showYears && (
+            <div className="overflow-hidden rounded-lg border border-white/10">
+              <div className="grid grid-cols-4 gap-px bg-white/10 text-[11px]">
+                {["Year", "Interest (bank)", "Principal (you)", "Owed after"].map((h) => (
+                  <div key={h} className="bg-black/40 px-2 py-1.5 font-medium text-paper/70">{h}</div>
+                ))}
+                {r.bank.schedule.map((y) => (
+                  <Row key={y.year} cells={[String(y.year), fmt(y.interest), fmt(y.principal), fmt(y.balance)]} />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ),
+    });
+  }
+
+  if (r.rateShock) {
+    sections.push({
+      id: "rate",
+      icon: TrendUpIcon,
+      tone: "danger",
+      title: "Fixed vs floating rate",
+      summary: "What a rising market could do to your payment",
+      badge: `up to ${fmt(r.rateShock.worstMonthly)}/mo`,
+      children: (
+        <div className="space-y-3">
+          <p className="text-sm text-paper/75 leading-relaxed">
+            On a <span className="text-paper font-medium">fixed</span> rate your payment can&apos;t move.
+            On a <span className="text-paper font-medium">floating</span> (variable) rate it climbs with
+            the market — and nobody steers the market for you.
+          </p>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-paper/70">Now, at {r.rateShock.baseRatePct.toFixed(1)}%</span>
+              <span className="font-semibold tabular-nums">{fmt(r.rateShock.baseMonthly)}/mo</span>
+            </div>
+            {r.rateShock.steps.map((s) => (
+              <div key={s.ratePct} className="flex items-center justify-between text-sm">
+                <span className="text-paper/70">If it rises to {s.ratePct.toFixed(1)}%</span>
+                <span className="font-semibold tabular-nums text-red-300">
+                  {fmt(s.monthly)}/mo <span className="text-xs text-paper/50">(+{fmt(s.deltaMonthly)})</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-paper/80 leading-relaxed">{r.rateShock.verdict}</p>
+          <SourceLink s={SOURCES.variableRateRisk} />
+        </div>
+      ),
+    });
+  }
+
+  sections.push({
+    id: "life",
+    icon: TimelinesIcon,
+    tone: "info",
+    title: "You vs the house, over a lifetime",
+    summary: "Your income rises then stops — the house only gets costlier",
+    children: (
+      <LifeCycleView
+        country={country}
+        age={30}
+        annualSalary={annualSalary}
+        homeValue={mode === "buy" ? listPrice : Math.max(listPrice, monthlyRent * 200)}
+        downPayment={downPayment}
+        effectiveRatePct={r.residencyEffect?.effectiveRatePct ?? annualRatePct}
+        termYears={25}
+        propertyTaxPct={propertyTaxPct}
+        insurancePct={0.4}
+        maintenancePct={1.0}
+        appreciationPct={3}
+      />
+    ),
+  });
+
+  if (r.residencyEffect && r.residencyEffect.premiumPerYear > 0.5) {
+    sections.push({
+      id: "status",
+      icon: BuildingIcon,
+      tone: "info",
+      title: `What your status costs you`,
+      summary: `${r.residencyEffect.rule.label} vs a citizen, same loan`,
+      badge: `+${fmt(r.residencyEffect.premiumPerYear)}/yr`,
+      children: (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
+            <Stat label="A citizen pays" value={`${fmt(r.residencyEffect.citizenMonthly)}/mo`} />
+            <Stat label="You pay (same loan)" value={`${fmt(r.residencyEffect.yourMonthly)}/mo`} accent />
+          </div>
+          <p className="text-sm text-paper/80 leading-relaxed">
+            {r.residencyEffect.rule.note}
+            {r.residencyEffect.premiumPerYear > 0 && (
+              <> That&apos;s about <span className="text-paper font-medium">{fmt(r.residencyEffect.premiumPerYear)}/yr</span> more on the mortgage alone.</>
+            )}
+            {r.residencyEffect.requiredDownShort > 0 && (
+              <> You&apos;d also need <span className="text-paper font-medium">{fmt(r.residencyEffect.requiredDownShort)}</span> more down to clear the {r.residencyEffect.rule.minDownPct}% floor.</>
+            )}
+            {r.residencyEffect.foreignBuyerTax > 0 && (
+              <> Plus a foreign-buyer tax around <span className="text-paper font-medium">{fmt(r.residencyEffect.foreignBuyerTax)}</span> at purchase.</>
+            )}
+          </p>
+          <SourceLink s={residency === "nonResident" ? SOURCES.foreignBuyer : SOURCES.newcomerMortgage} />
+        </div>
+      ),
+    });
+  }
+
+  if (r.taxMismatch && r.taxMismatch.youPayForRiskTwice) {
+    sections.push({
+      id: "tax",
+      icon: ScalesIcon,
+      tone: "warn",
+      title: "Does your risk lower your tax?",
+      summary: "It doesn't — but it should. You pay for the danger twice.",
+      badge: `should be ${fmt(r.taxMismatch.riskAdjustedTax)}`,
+      children: (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
+            <Stat label="Tax as charged (on value)" value={fmt(r.taxMismatch.valueOnlyTax)} />
+            <Stat label="Risk-fair tax (should be)" value={fmt(r.taxMismatch.riskAdjustedTax)} accent />
+          </div>
+          <p className="text-sm text-paper/80 leading-relaxed">{r.taxMismatch.verdict}</p>
+          <div className="flex flex-col gap-1">
+            <SourceLink s={SOURCES.propertyTaxAdValorem} />
+            <SourceLink s={SOURCES.circuitBreaker} />
+          </div>
+        </div>
+      ),
+    });
+  }
+
+  sections.push({
+    id: "factors",
+    icon: WrenchIcon,
+    title: "Every cost, line by line",
+    summary: `${r.factors.length} things you'll actually pay`,
+    badge: `${fmt(r.monthlyAllIn)}/mo`,
+    children: (
+      <div className="space-y-2">
+        {r.factors.map((f) => (
+          <FactorCard
+            key={f.key}
+            f={f}
+            fmt={fmt}
+            open={open === f.key}
+            onToggle={() => setOpen(open === f.key ? null : f.key)}
+          />
+        ))}
+      </div>
+    ),
+  });
+
+  sections.push({
+    id: "time",
+    icon: ClockIcon,
+    title: "Where it goes over time",
+    summary: "Costs climb; a fixed mortgage shrinks in real terms",
+    children: (
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
+          <Stat label="Year 1 (all-in)" value={fmt(r.projection[0]?.nominal ?? 0)} />
+          <Stat
+            label={`Year ${r.projection.length} (today's money)`}
+            value={fmt(r.projection[r.projection.length - 1]?.real ?? 0)}
+          />
+        </div>
+        <p className="text-xs text-paper/60 leading-relaxed">
+          Tax, insurance and upkeep climb with the home&apos;s value; a fixed mortgage stays flat, so
+          inflation quietly shrinks its real weight. The &quot;today&apos;s money&quot; figure strips
+          out {input.inflationPct}%/yr inflation.
+        </p>
+      </div>
+    ),
+  });
 
   return (
     <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
@@ -224,149 +437,12 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
         <p className="mt-1.5 text-sm text-paper/75 leading-relaxed">{r.headline}</p>
       </div>
 
-      {/* The bank's cut — buy only */}
-      {r.bank && (
-        <div className="mt-5 rounded-xl border border-white/10 bg-black/20 p-4">
-          <div className="flex items-center gap-2">
-            <BankIcon className="h-4 w-4 text-accent" />
-            <h3 className="text-sm font-semibold">How the bank makes money on you</h3>
-          </div>
-          <div className="mt-3 grid grid-cols-1 xs:grid-cols-3 gap-2 text-center">
-            <Stat label="You repay" value={fmt(r.bank.totalPaid)} />
-            <Stat label="Interest — the bank's cut" value={fmt(r.bank.totalInterest)} accent />
-            <Stat label="Share of your payments" value={`${r.bank.interestSharePct.toFixed(0)}%`} />
-          </div>
-          {/* interest vs principal over time — a simple stacked bar per 5 years */}
-          <AmortBars schedule={r.bank.schedule} fmt={fmt} />
-          <p className="mt-2 text-xs text-paper/60 leading-relaxed">
-            Amortization front-loads the interest: early on, almost every dollar is the bank&apos;s.
-            Year 1 — {fmt(r.bank.firstYearInterest)} interest vs only {fmt(r.bank.firstYearPrincipal)} toward equity.
-          </p>
-
-          {/* Year on year — see exactly how the bank made money each year */}
-          <button
-            onClick={() => setShowYears((s) => !s)}
-            className="mt-3 text-xs text-accent hover:underline"
-          >
-            {showYears ? "Hide" : "See"} the year-by-year breakdown
-          </button>
-          {showYears && (
-            <div className="mt-2 overflow-hidden rounded-lg border border-white/10">
-              <div className="grid grid-cols-4 gap-px bg-white/10 text-[11px]">
-                {["Year", "Interest (bank)", "Principal (you)", "Owed after"].map((h) => (
-                  <div key={h} className="bg-black/40 px-2 py-1.5 font-medium text-paper/70">{h}</div>
-                ))}
-                {r.bank.schedule.map((y) => (
-                  <Row key={y.year} cells={[String(y.year), fmt(y.interest), fmt(y.principal), fmt(y.balance)]} />
-                ))}
-              </div>
-            </div>
-          )}
+      {/* Everything below reads one idea at a time — a clean accordion. */}
+      <div className="mt-5">
+        <div className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-paper/45">
+          Open any part to understand it
         </div>
-      )}
-
-      {/* Floating-rate stress test — the "suicide game" when the market swings */}
-      {r.rateShock && (
-        <div className="mt-5 rounded-xl border border-red-400/30 bg-red-400/[0.06] p-4">
-          <div className="flex items-center gap-2">
-            <TrendUpIcon className="h-4 w-4 text-red-300" />
-            <h3 className="text-sm font-semibold">Fixed vs floating — what a swinging market can do to you</h3>
-          </div>
-          <div className="mt-3 space-y-1.5">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-paper/70">Now, at {r.rateShock.baseRatePct.toFixed(1)}%</span>
-              <span className="font-semibold tabular-nums">{fmt(r.rateShock.baseMonthly)}/mo</span>
-            </div>
-            {r.rateShock.steps.map((s) => (
-              <div key={s.ratePct} className="flex items-center justify-between text-sm">
-                <span className="text-paper/70">If it climbs to {s.ratePct.toFixed(1)}%</span>
-                <span className="font-semibold tabular-nums text-red-300">
-                  {fmt(s.monthly)}/mo <span className="text-xs text-paper/50">(+{fmt(s.deltaMonthly)})</span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-paper/80 leading-relaxed">{r.rateShock.verdict}</p>
-          <SourceLink s={SOURCES.variableRateRisk} />
-        </div>
-      )}
-
-      {/* What your status costs you — citizen vs your residency */}
-      {r.residencyEffect && r.residencyEffect.premiumPerYear > 0.5 && (
-        <div className="mt-5 rounded-xl border border-sky-400/30 bg-sky-400/[0.06] p-4">
-          <div className="flex items-center gap-2">
-            <BuildingIcon className="h-4 w-4 text-sky-300" />
-            <h3 className="text-sm font-semibold">What your status costs you ({r.residencyEffect.rule.label})</h3>
-          </div>
-          <div className="mt-3 grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
-            <Stat label="A citizen pays" value={`${fmt(r.residencyEffect.citizenMonthly)}/mo`} />
-            <Stat label="You pay (same loan)" value={`${fmt(r.residencyEffect.yourMonthly)}/mo`} accent />
-          </div>
-          <p className="mt-3 text-sm text-paper/80 leading-relaxed">
-            {r.residencyEffect.rule.note}
-            {r.residencyEffect.premiumPerYear > 0 && (
-              <> That status premium is about <span className="text-paper font-medium">{fmt(r.residencyEffect.premiumPerYear)}/yr</span> on the mortgage alone.</>
-            )}
-            {r.residencyEffect.requiredDownShort > 0 && (
-              <> You&apos;d also need <span className="text-paper font-medium">{fmt(r.residencyEffect.requiredDownShort)}</span> more down to meet the {r.residencyEffect.rule.minDownPct}% floor.</>
-            )}
-            {r.residencyEffect.foreignBuyerTax > 0 && (
-              <> Plus a foreign-buyer tax of about <span className="text-paper font-medium">{fmt(r.residencyEffect.foreignBuyerTax)}</span> on purchase.</>
-            )}
-          </p>
-          <SourceLink s={residency === "nonResident" ? SOURCES.foreignBuyer : SOURCES.newcomerMortgage} />
-        </div>
-      )}
-
-      {/* The tax mismatch — Ankur's question, quantified */}
-      {r.taxMismatch && r.taxMismatch.youPayForRiskTwice && (
-        <div className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-4">
-          <div className="flex items-center gap-2">
-            <ScalesIcon className="h-4 w-4 text-amber-300" />
-            <h3 className="text-sm font-semibold">Does your risk lower your tax? It doesn&apos;t — but it should.</h3>
-          </div>
-          <div className="mt-3 grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
-            <Stat label="Tax as charged (on value)" value={fmt(r.taxMismatch.valueOnlyTax)} />
-            <Stat label="Risk-fair tax (should-be)" value={fmt(r.taxMismatch.riskAdjustedTax)} accent />
-          </div>
-          <p className="mt-3 text-sm text-paper/80 leading-relaxed">{r.taxMismatch.verdict}</p>
-          <div className="mt-2 flex flex-col gap-1">
-            <SourceLink s={SOURCES.propertyTaxAdValorem} />
-            <SourceLink s={SOURCES.circuitBreaker} />
-          </div>
-        </div>
-      )}
-
-      {/* Every factor, drilled down */}
-      <div className="mt-6 space-y-2">
-        <div className="font-mono text-[11px] uppercase tracking-wider text-paper/50">
-          Every factor · tap to drill down
-        </div>
-        {r.factors.map((f) => (
-          <FactorCard
-            key={f.key}
-            f={f}
-            fmt={fmt}
-            open={open === f.key}
-            onToggle={() => setOpen(open === f.key ? null : f.key)}
-          />
-        ))}
-      </div>
-
-      {/* Forward projection — inflation aware */}
-      <div className="mt-6 rounded-xl border border-white/10 bg-black/20 p-4">
-        <h3 className="text-sm font-semibold">Where it goes over time</h3>
-        <div className="mt-1 grid grid-cols-1 xs:grid-cols-2 gap-2 text-center">
-          <Stat label="Year 1 (all-in)" value={fmt(r.projection[0]?.nominal ?? 0)} />
-          <Stat
-            label={`Year ${r.projection.length} (today's money)`}
-            value={fmt(r.projection[r.projection.length - 1]?.real ?? 0)}
-          />
-        </div>
-        <p className="mt-2 text-xs text-paper/60 leading-relaxed">
-          Costs climb with value and insurance inflation; a fixed mortgage shrinks in real terms as
-          inflation erodes it. The &quot;today&apos;s money&quot; figure strips out {input.inflationPct}%/yr CPI.
-        </p>
+        <Accordion items={sections} openId={section} onOpen={setSection} />
       </div>
 
       {/* Verify on your portal — honest link-out */}
@@ -404,13 +480,15 @@ function FactorCard({
         <Icon className="h-4 w-4 text-accent shrink-0" />
         <span className="flex-1 text-sm font-medium">{f.label}</span>
         <span className="text-sm font-semibold tabular-nums">{fmt(f.annual)}<span className="text-xs text-paper/50">/yr</span></span>
-        <span className={`text-paper/40 transition-transform ${open ? "rotate-180" : ""}`}>⌄</span>
+        <ChevronIcon className={`h-3.5 w-3.5 text-paper/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="px-3.5 pb-3.5 pt-0 space-y-2">
           <p className="text-sm text-paper/75 leading-relaxed">{f.why}</p>
           {f.timeNote && (
-            <p className="text-sm text-amber-200/90 leading-relaxed">⏱ {f.timeNote}</p>
+            <p className="flex items-start gap-1.5 text-sm text-amber-200/90 leading-relaxed">
+              <ClockIcon className="h-4 w-4 mt-0.5 shrink-0" /> {f.timeNote}
+            </p>
           )}
           {f.shouldBe && (
             <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.05] p-2.5">

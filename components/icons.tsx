@@ -212,3 +212,80 @@ export const COST_ICONS: Record<string, (p: IconProps) => JSX.Element> = {
   hoa: BuildingIcon,
   utilities: BoltIcon,
 };
+
+/** A chevron — accordion open/close. Rotate with a class, no emoji. */
+export function ChevronIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/** A clock — the time a commute / a mortgage term eats. */
+export function ClockIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+/** A road / commute — distance to work. */
+export function RoadIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 20 9 4" />
+      <path d="M18 20 15 4" />
+      <path d="M12 6v2" />
+      <path d="M12 11v2" />
+      <path d="M12 16v2" />
+    </svg>
+  );
+}
+
+/** A rising life/age arc — the buyer's income over a lifetime. */
+export function LifeArcIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 18c3 0 4-9 7-9s3 6 5 6 3-4 6-4" />
+      <circle cx="3" cy="18" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="21" cy="11" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** A house with a crack — the house aging / wearing out. */
+export function HouseAgeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 11.5 12 4l8 7.5" />
+      <path d="M6 10v9h12v-9" />
+      <path d="M12 10v3l-1.5 2 1.5 2" />
+    </svg>
+  );
+}
+
+/** Two converging timelines — the life-cycle comparison. */
+export function TimelinesIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 7h18" />
+      <path d="M3 17h18" />
+      <path d="M16 7c0 5-9 5-9 10" opacity="0.5" />
+    </svg>
+  );
+}
+
+/** People / household — single vs dual income, a family. */
+export function HouseholdIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="8" cy="8" r="2.6" />
+      <circle cx="16" cy="9" r="2.1" />
+      <path d="M3.5 19a4.5 4.5 0 0 1 9 0" />
+      <path d="M13.5 19a4 4 0 0 1 7 0" />
+    </svg>
+  );
+}
