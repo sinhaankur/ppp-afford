@@ -278,6 +278,29 @@ export function TimelinesIcon(props: IconProps) {
   );
 }
 
+/** A column building — the municipality / city hall. */
+export function CityHallIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 10 12 5l8 5" />
+      <path d="M5 10v9h14v-9" />
+      <path d="M8 12v5M12 12v5M16 12v5" />
+      <path d="M3.5 20h17" />
+    </svg>
+  );
+}
+
+/** Stacked ground / a plot — the land itself. */
+export function LandIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 15c3-2 5-2 9 0s6 2 9 0" />
+      <path d="M3 19c3-2 5-2 9 0s6 2 9 0" />
+      <path d="M12 5v6M9.5 7.5 12 5l2.5 2.5" />
+    </svg>
+  );
+}
+
 /** People / household — single vs dual income, a family. */
 export function HouseholdIcon(props: IconProps) {
   return (

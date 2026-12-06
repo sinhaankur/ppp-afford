@@ -16,7 +16,7 @@ html {
 }
 
 /* Anchored sections clear the sticky section nav when jumped to. */
-[id="score"], [id="live"], [id="household"], [id="rent-vs-own"], [id="machine"], [id="property"] {
+[id="score"], [id="flow"], [id="live"], [id="household"], [id="rent-vs-own"], [id="machine"], [id="property"] {
   scroll-margin-top: 72px;
 }
 

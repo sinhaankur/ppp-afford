@@ -13,9 +13,11 @@ import { PppResult } from "@/lib/ppp";
 import { Reveal } from "@/components/reveal";
 import { SectionNav } from "@/components/section-nav";
 import { LiveDataPanel } from "@/components/live-data-panel";
+import { MoneyFlowPanel } from "@/components/money-flow-panel";
 
 const NAV = [
   { id: "score", label: "Your score" },
+  { id: "flow", label: "How it connects" },
   { id: "live", label: "Country, live" },
   { id: "household", label: "Who lives here" },
   { id: "rent-vs-own", label: "Rent vs own" },
@@ -98,6 +100,19 @@ export default function Home() {
               country={country}
               annualSalary={form.annualSalary}
               ppp={ppp}
+            />
+          </Reveal>
+
+          {/* How it connects — the relational hub: YOU at the centre, every entity
+              you pay around you with the real amount, each a jump into its section. */}
+          <Reveal id="flow">
+            <MoneyFlowPanel
+              country={country}
+              result={result}
+              annualRatePct={form.annualRatePct}
+              downPayment={form.downPayment}
+              propertyTaxPct={form.propertyTaxPct}
+              insurancePct={form.insurancePct}
             />
           </Reveal>
 
