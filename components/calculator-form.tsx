@@ -81,8 +81,8 @@ function Field({
   return (
     <label className="block">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-ink/90">{label}</span>
-        {hint && <span className="shrink-0 text-[11px] text-ink/55">{hint}</span>}
+        <span className="text-sm font-semibold text-ink">{label}</span>
+        {hint && <span className="shrink-0 font-mono text-[10px] uppercase tracking-wide text-ink/45">{hint}</span>}
       </span>
       <span className="mt-2 block">{children}</span>
     </label>
@@ -90,8 +90,8 @@ function Field({
 }
 
 const inputCls =
-  "w-full rounded-xl bg-white/70 border border-black/10 px-4 py-3 text-ink tabular-nums " +
-  "placeholder:text-ink/55/60 focus:border-accent/60 focus:outline-none focus:ring-2 " +
+  "w-full rounded-xl bg-white border border-black/10 px-4 py-3 text-ink tabular-nums " +
+  "placeholder:text-ink/40 focus:border-accent/60 focus:outline-none focus:ring-2 " +
   "focus:ring-accent/20 transition-[border-color,box-shadow] duration-150 ease-house";
 
 /** A money input that shows live thousands-grouping while you type. */
@@ -162,8 +162,8 @@ function Chips({
             onClick={() => onPick(o.value)}
             className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ease-house ${
               active
-                ? "border-accent/60 bg-accent/15 text-accent"
-                : "border-black/10 bg-white/70 text-ink/70 hover:border-black/10 hover:text-ink"
+                ? "border-ink bg-ink text-white shadow-sm"
+                : "border-black/15 bg-white text-ink/65 hover:border-ink/30 hover:text-ink"
             }`}
           >
             {o.label}
@@ -341,6 +341,13 @@ export function CalculatorForm({
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center gap-2 border-b border-black/10 pb-3">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">1</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink/60">
+          Tell us about you
+        </span>
+      </div>
+
       <Field label="Country" hint="where you'd live">
         <CountryPicker value={state.countryCode} onChange={(code) => set("countryCode", code)} />
       </Field>

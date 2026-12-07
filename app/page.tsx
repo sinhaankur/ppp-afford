@@ -68,24 +68,25 @@ export default function Home() {
     <main className="mx-auto max-w-6xl px-5 py-12 sm:px-6 md:py-20">
       <Reveal className="mb-10 md:mb-14" y={20}>
       <header>
-        <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent/80">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/70 shadow-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           The housing game
-        </div>
-        <h1 className="mt-2.5 text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight">
+        </span>
+        <h1 className="mt-4 text-4xl md:text-[3.25rem] font-semibold leading-[1.02] tracking-tight text-ink">
           Can I afford to live there?
         </h1>
-        <p className="mt-3.5 max-w-xl text-base text-ink/70 leading-relaxed">
+        <p className="mt-4 max-w-xl text-base md:text-lg text-ink/70 leading-relaxed">
           Your salary and a country in — your{" "}
-          <span className="text-ink">affordability score</span>, home tier and{" "}
-          <span className="text-ink">world rank</span> out, then where the money really goes.
-          Real numbers: live World Bank data and the actual lender math.
+          <span className="font-medium text-ink">affordability score</span>, home tier and{" "}
+          <span className="font-medium text-ink">world rank</span> out, then where the money really
+          goes. Real numbers: live World Bank data and the actual lender math.
         </p>
-        <div className="mt-4 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-ink/55">
-          <span className="text-ink/60">Salary</span>
-          <span className="text-accent/50">→</span>
-          <span className="text-ink/60">Score</span>
-          <span className="text-accent/50">→</span>
-          <span className="text-ink/60">The machine</span>
+        <div className="mt-5 flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-wider">
+          <span className="rounded-md bg-white px-2 py-1 text-ink/70 shadow-sm">Salary</span>
+          <span className="text-accent">→</span>
+          <span className="rounded-md bg-white px-2 py-1 text-ink/70 shadow-sm">Score</span>
+          <span className="text-accent">→</span>
+          <span className="rounded-md bg-white px-2 py-1 text-ink/70 shadow-sm">The machine</span>
         </div>
       </header>
       </Reveal>

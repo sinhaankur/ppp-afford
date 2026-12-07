@@ -24,6 +24,11 @@ html {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Lock the warm paper onto html + body so the ground can never fall back to white
+   or flash dark, regardless of which wrapper paints the wash. */
+html {
+  background: #ecebe4;
+}
 body {
   background: #ecebe4;
   color: #2b2b2b;
@@ -31,11 +36,13 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle warm paper wash — calm editorial ground, not busy. */
+/* Subtle warm paper wash — calm editorial ground, not busy. The cream is the base
+   layer here too, so the gradients always sit on paper, never on transparent. */
 .bg-wash {
   background:
     radial-gradient(1200px 600px at 15% -10%, rgba(192, 57, 43, 0.06), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(43, 43, 43, 0.04), transparent 55%);
+    radial-gradient(900px 500px at 110% 10%, rgba(43, 43, 43, 0.04), transparent 55%),
+    #ecebe4;
 }
 
 @media (prefers-reduced-motion: reduce) {
