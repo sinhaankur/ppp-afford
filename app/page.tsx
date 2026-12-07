@@ -14,6 +14,7 @@ import { Reveal } from "@/components/reveal";
 import { LiveDataPanel } from "@/components/live-data-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
 import { BankEconomicsPanel } from "@/components/bank-economics-panel";
+import { LifetimePanel } from "@/components/lifetime-panel";
 
 // L2 groups → L3 panels. The deeper "Explore" step is organised into three accordion
 // groups; each opens to reveal its panels, shown one at a time.
@@ -25,6 +26,7 @@ const GROUPS: { id: string; label: string; blurb: string; panels: { id: string; 
     panels: [
       { id: "flow", label: "How it connects" },
       { id: "household", label: "Who lives here" },
+      { id: "lifetime", label: "A lifetime" },
     ],
   },
   {
@@ -192,6 +194,10 @@ export default function Home() {
             loanRatePct={form.annualRatePct}
             termYears={result.mortgageTermYears}
           />
+        );
+      case "lifetime":
+        return (
+          <LifetimePanel currentAge={form.age} termYears={result.mortgageTermYears} />
         );
       case "property":
         return (
