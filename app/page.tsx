@@ -14,6 +14,7 @@ import { Reveal } from "@/components/reveal";
 import { SectionNav } from "@/components/section-nav";
 import { LiveDataPanel } from "@/components/live-data-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
+import { BankEconomicsPanel } from "@/components/bank-economics-panel";
 
 const NAV = [
   { id: "score", label: "Your score" },
@@ -22,6 +23,7 @@ const NAV = [
   { id: "household", label: "Who lives here" },
   { id: "rent-vs-own", label: "Rent vs own" },
   { id: "machine", label: "The machine" },
+  { id: "bank", label: "How the bank earns" },
   { id: "property", label: "A specific home" },
 ];
 
@@ -66,22 +68,24 @@ export default function Home() {
     <main className="mx-auto max-w-6xl px-5 py-12 sm:px-6 md:py-20">
       <Reveal className="mb-10 md:mb-14" y={20}>
       <header>
-        <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-          The housing game · Housing · Rent · PPP
+        <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent/80">
+          The housing game
         </div>
-        <h1 className="mt-3 text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight">
+        <h1 className="mt-2.5 text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight">
           Can I afford to live there?
         </h1>
-        <p className="mt-4 max-w-2xl text-base md:text-lg text-paper/70 leading-relaxed">
-          Enter your salary and a country. Get your{" "}
-          <span className="text-paper">affordability score</span>, unlock the home tier you&apos;ve
-          reached, see your <span className="text-paper">world rank</span> — then watch where the
-          money really goes. Every number is real: live World Bank data, the actual lender math.
+        <p className="mt-3.5 max-w-xl text-base text-paper/70 leading-relaxed">
+          Your salary and a country in — your{" "}
+          <span className="text-paper">affordability score</span>, home tier and{" "}
+          <span className="text-paper">world rank</span> out, then where the money really goes.
+          Real numbers: live World Bank data and the actual lender math.
         </p>
-        <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-mono uppercase tracking-wider text-muted">
-          <span className="rounded-full border border-white/10 px-3 py-1">1 · Enter salary</span>
-          <span className="rounded-full border border-white/10 px-3 py-1">2 · Get your score</span>
-          <span className="rounded-full border border-white/10 px-3 py-1">3 · See the machine</span>
+        <div className="mt-4 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-muted">
+          <span className="text-paper/60">Salary</span>
+          <span className="text-accent/50">→</span>
+          <span className="text-paper/60">Score</span>
+          <span className="text-accent/50">→</span>
+          <span className="text-paper/60">The machine</span>
         </div>
       </header>
       </Reveal>
@@ -192,6 +196,17 @@ export default function Home() {
               country={country}
               holdingYears={holdingYears}
               appreciationPct={form.appreciationPct}
+            />
+          </Reveal>
+
+          {/* How the BANK earns on the rate — the companion to "where YOUR money
+              goes": the spread, money creation, compounding, and the edge cases. */}
+          <Reveal id="bank">
+            <BankEconomicsPanel
+              country={country}
+              loan={result.maxLoan}
+              loanRatePct={form.annualRatePct}
+              termYears={result.mortgageTermYears}
             />
           </Reveal>
 
