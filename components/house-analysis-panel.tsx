@@ -131,7 +131,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
       badge: `${r.bank.interestSharePct.toFixed(0)}% interest`,
       children: (
         <div className="space-y-3">
-          <p className="text-sm text-paper/75 leading-relaxed">
+          <p className="text-sm text-ink/75 leading-relaxed">
             You borrow {fmt(r.bank.loan)}. Over {input.termYears} years you hand back{" "}
             {fmt(r.bank.totalPaid)} — and {fmt(r.bank.totalInterest)} of that is pure interest, the
             bank&apos;s profit. Early on, almost every payment is interest; you barely own anything yet.
@@ -142,7 +142,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
             <Stat label="Of every payment" value={`${r.bank.interestSharePct.toFixed(0)}%`} />
           </div>
           <AmortBars schedule={r.bank.schedule} fmt={fmt} />
-          <p className="text-xs text-paper/60 leading-relaxed">
+          <p className="text-xs text-ink/60 leading-relaxed">
             Year 1: {fmt(r.bank.firstYearInterest)} interest vs only {fmt(r.bank.firstYearPrincipal)}{" "}
             building your equity. That&apos;s the front-loading.
           </p>
@@ -150,10 +150,10 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
             {showYears ? "Hide" : "Show"} every year
           </button>
           {showYears && (
-            <div className="overflow-hidden rounded-lg border border-white/10">
-              <div className="grid grid-cols-4 gap-px bg-white/10 text-[11px]">
+            <div className="overflow-hidden rounded-lg border border-black/10">
+              <div className="grid grid-cols-4 gap-px bg-white/70 text-[11px]">
                 {["Year", "Interest (bank)", "Principal (you)", "Owed after"].map((h) => (
-                  <div key={h} className="bg-black/40 px-2 py-1.5 font-medium text-paper/70">{h}</div>
+                  <div key={h} className="bg-[#fbf8f2] px-2 py-1.5 font-medium text-ink/70">{h}</div>
                 ))}
                 {r.bank.schedule.map((y) => (
                   <Row key={y.year} cells={[String(y.year), fmt(y.interest), fmt(y.principal), fmt(y.balance)]} />
@@ -176,26 +176,26 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
       badge: `up to ${fmt(r.rateShock.worstMonthly)}/mo`,
       children: (
         <div className="space-y-3">
-          <p className="text-sm text-paper/75 leading-relaxed">
-            On a <span className="text-paper font-medium">fixed</span> rate your payment can&apos;t move.
-            On a <span className="text-paper font-medium">floating</span> (variable) rate it climbs with
+          <p className="text-sm text-ink/75 leading-relaxed">
+            On a <span className="text-ink font-medium">fixed</span> rate your payment can&apos;t move.
+            On a <span className="text-ink font-medium">floating</span> (variable) rate it climbs with
             the market — and nobody steers the market for you.
           </p>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-paper/70">Now, at {r.rateShock.baseRatePct.toFixed(1)}%</span>
+              <span className="text-ink/70">Now, at {r.rateShock.baseRatePct.toFixed(1)}%</span>
               <span className="font-semibold tabular-nums">{fmt(r.rateShock.baseMonthly)}/mo</span>
             </div>
             {r.rateShock.steps.map((s) => (
               <div key={s.ratePct} className="flex items-center justify-between text-sm">
-                <span className="text-paper/70">If it rises to {s.ratePct.toFixed(1)}%</span>
-                <span className="font-semibold tabular-nums text-red-300">
-                  {fmt(s.monthly)}/mo <span className="text-xs text-paper/50">(+{fmt(s.deltaMonthly)})</span>
+                <span className="text-ink/70">If it rises to {s.ratePct.toFixed(1)}%</span>
+                <span className="font-semibold tabular-nums text-red-700">
+                  {fmt(s.monthly)}/mo <span className="text-xs text-ink/50">(+{fmt(s.deltaMonthly)})</span>
                 </span>
               </div>
             ))}
           </div>
-          <p className="text-sm text-paper/80 leading-relaxed">{r.rateShock.verdict}</p>
+          <p className="text-sm text-ink/80 leading-relaxed">{r.rateShock.verdict}</p>
           <SourceLink s={SOURCES.variableRateRisk} />
         </div>
       ),
@@ -239,16 +239,16 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
             <Stat label="A citizen pays" value={`${fmt(r.residencyEffect.citizenMonthly)}/mo`} />
             <Stat label="You pay (same loan)" value={`${fmt(r.residencyEffect.yourMonthly)}/mo`} accent />
           </div>
-          <p className="text-sm text-paper/80 leading-relaxed">
+          <p className="text-sm text-ink/80 leading-relaxed">
             {r.residencyEffect.rule.note}
             {r.residencyEffect.premiumPerYear > 0 && (
-              <> That&apos;s about <span className="text-paper font-medium">{fmt(r.residencyEffect.premiumPerYear)}/yr</span> more on the mortgage alone.</>
+              <> That&apos;s about <span className="text-ink font-medium">{fmt(r.residencyEffect.premiumPerYear)}/yr</span> more on the mortgage alone.</>
             )}
             {r.residencyEffect.requiredDownShort > 0 && (
-              <> You&apos;d also need <span className="text-paper font-medium">{fmt(r.residencyEffect.requiredDownShort)}</span> more down to clear the {r.residencyEffect.rule.minDownPct}% floor.</>
+              <> You&apos;d also need <span className="text-ink font-medium">{fmt(r.residencyEffect.requiredDownShort)}</span> more down to clear the {r.residencyEffect.rule.minDownPct}% floor.</>
             )}
             {r.residencyEffect.foreignBuyerTax > 0 && (
-              <> Plus a foreign-buyer tax around <span className="text-paper font-medium">{fmt(r.residencyEffect.foreignBuyerTax)}</span> at purchase.</>
+              <> Plus a foreign-buyer tax around <span className="text-ink font-medium">{fmt(r.residencyEffect.foreignBuyerTax)}</span> at purchase.</>
             )}
           </p>
           <SourceLink s={residency === "nonResident" ? SOURCES.foreignBuyer : SOURCES.newcomerMortgage} />
@@ -271,7 +271,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
             <Stat label="Tax as charged (on value)" value={fmt(r.taxMismatch.valueOnlyTax)} />
             <Stat label="Risk-fair tax (should be)" value={fmt(r.taxMismatch.riskAdjustedTax)} accent />
           </div>
-          <p className="text-sm text-paper/80 leading-relaxed">{r.taxMismatch.verdict}</p>
+          <p className="text-sm text-ink/80 leading-relaxed">{r.taxMismatch.verdict}</p>
           <div className="flex flex-col gap-1">
             <SourceLink s={SOURCES.propertyTaxAdValorem} />
             <SourceLink s={SOURCES.circuitBreaker} />
@@ -316,7 +316,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
             value={fmt(r.projection[r.projection.length - 1]?.real ?? 0)}
           />
         </div>
-        <p className="text-xs text-paper/60 leading-relaxed">
+        <p className="text-xs text-ink/60 leading-relaxed">
           Tax, insurance and upkeep climb with the home&apos;s value; a fixed mortgage stays flat, so
           inflation quietly shrinks its real weight. The &quot;today&apos;s money&quot; figure strips
           out {input.inflationPct}%/yr inflation.
@@ -326,7 +326,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
   });
 
   return (
-    <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+    <section className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-5 sm:p-6">
       <div className="flex flex-col gap-1">
         <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
           House analysis · drill down one property
@@ -334,20 +334,20 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
         <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
           Understand a specific home
         </h2>
-        <p className="mt-1 text-sm text-paper/70 leading-relaxed">
+        <p className="mt-1 text-sm text-ink/70 leading-relaxed">
           Open a listing on your portal, copy its numbers in here, and see where every dollar
           goes — the bank&apos;s cut, the tax that ignores your risk, the commute your life pays.
         </p>
       </div>
 
       {/* Rent / Buy toggle */}
-      <div className="mt-5 inline-flex rounded-xl border border-white/10 p-1 bg-black/20">
+      <div className="mt-5 inline-flex rounded-xl border border-black/10 p-1 bg-[#fbf8f2]">
         {(["buy", "rent"] as Mode[]).map((m) => (
           <button
             key={m}
             onClick={() => setMode(m)}
             className={`min-w-[88px] rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-              mode === m ? "bg-accent text-black" : "text-paper/70 hover:text-paper"
+              mode === m ? "bg-accent text-white" : "text-ink/70 hover:text-ink"
             }`}
           >
             {m === "buy" ? "Buying" : "Renting"}
@@ -381,14 +381,14 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
       {/* Crime + climate — the risk that drives the mismatch */}
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-paper/60 mb-1.5">Crime in the area</label>
+          <label className="block text-xs text-ink/60 mb-1.5">Crime in the area</label>
           <div className="flex flex-wrap gap-1.5">
             {CRIME_LABELS.map((lbl, i) => (
               <button
                 key={lbl}
                 onClick={() => setCrimeLevel(i as CrimeLevel)}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  crimeLevel === i ? "bg-accent text-black" : "bg-white/5 text-paper/70 hover:text-paper"
+                  crimeLevel === i ? "bg-accent text-white" : "bg-white/70 text-ink/70 hover:text-ink"
                 }`}
               >
                 {lbl}
@@ -406,7 +406,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
       {/* Who you are to the lender — changes the loan itself */}
       {mode === "buy" && (
         <div className="mt-4">
-          <label className="block text-xs text-paper/60 mb-1.5">Your status (the lender prices this)</label>
+          <label className="block text-xs text-ink/60 mb-1.5">Your status (the lender prices this)</label>
           <div className="flex flex-wrap gap-1.5">
             {(
               [
@@ -421,7 +421,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
                 key={val}
                 onClick={() => setResidency(val)}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  residency === val ? "bg-accent text-black" : "bg-white/5 text-paper/70 hover:text-paper"
+                  residency === val ? "bg-accent text-white" : "bg-white/70 text-ink/70 hover:text-ink"
                 }`}
               >
                 {lbl}
@@ -434,12 +434,12 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
       {/* Payment teardown — the monthly payment taken apart into labelled layers. */}
       <div className="mt-6">
         <PaymentTeardown r={r} currency={cur} onJump={(s) => setSection(s)} />
-        <p className="mt-2 text-sm text-paper/75 leading-relaxed">{r.headline}</p>
+        <p className="mt-2 text-sm text-ink/75 leading-relaxed">{r.headline}</p>
       </div>
 
       {/* Everything below reads one idea at a time — a clean accordion. */}
       <div className="mt-5">
-        <div className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-paper/45">
+        <div className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-ink/45">
           Open any part to understand it
         </div>
         <Accordion items={sections} openId={section} onOpen={setSection} />
@@ -472,37 +472,37 @@ function FactorCard({
 }) {
   const Icon = FACTOR_ICON[f.key] ?? CrimeIcon;
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
+    <div className="rounded-xl border border-black/10 bg-white/70 overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center gap-3 p-3.5 text-left hover:bg-white/[0.03] transition-colors"
+        className="w-full flex items-center gap-3 p-3.5 text-left hover:bg-[#fbf8f2] transition-colors"
       >
         <Icon className="h-4 w-4 text-accent shrink-0" />
         <span className="flex-1 text-sm font-medium">{f.label}</span>
-        <span className="text-sm font-semibold tabular-nums">{fmt(f.annual)}<span className="text-xs text-paper/50">/yr</span></span>
-        <ChevronIcon className={`h-3.5 w-3.5 text-paper/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        <span className="text-sm font-semibold tabular-nums">{fmt(f.annual)}<span className="text-xs text-ink/50">/yr</span></span>
+        <ChevronIcon className={`h-3.5 w-3.5 text-ink/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="px-3.5 pb-3.5 pt-0 space-y-2">
-          <p className="text-sm text-paper/75 leading-relaxed">{f.why}</p>
+          <p className="text-sm text-ink/75 leading-relaxed">{f.why}</p>
           {f.timeNote && (
-            <p className="flex items-start gap-1.5 text-sm text-amber-200/90 leading-relaxed">
+            <p className="flex items-start gap-1.5 text-sm text-amber-700 leading-relaxed">
               <ClockIcon className="h-4 w-4 mt-0.5 shrink-0" /> {f.timeNote}
             </p>
           )}
           {f.shouldBe && (
             <div className="rounded-lg border border-amber-400/25 bg-amber-400/[0.05] p-2.5">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-700">
                 How it should be
               </div>
               <div className="mt-0.5 text-sm">
                 <span className="font-semibold">{fmt(f.shouldBe.annual)}/yr</span>{" "}
-                <span className="text-paper/70">— {f.shouldBe.note}</span>
+                <span className="text-ink/70">— {f.shouldBe.note}</span>
               </div>
             </div>
           )}
           {f.rising && (
-            <div className="text-xs text-paper/50">↑ This one structurally climbs over time.</div>
+            <div className="text-xs text-ink/50">↑ This one structurally climbs over time.</div>
           )}
         </div>
       )}
@@ -540,12 +540,12 @@ function AmortBars({
               >
                 <div className="w-full bg-accent/80" style={{ height: `${iShare}%` }} />
               </div>
-              <span className="mt-1 text-[9px] text-paper/40">{p.year}</span>
+              <span className="mt-1 text-[9px] text-ink/40">{p.year}</span>
             </div>
           );
         })}
       </div>
-      <div className="mt-1 flex items-center gap-3 text-[10px] text-paper/50">
+      <div className="mt-1 flex items-center gap-3 text-[10px] text-ink/50">
         <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-accent/80" /> interest (the bank)</span>
         <span className="inline-flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-paper/15" /> principal (your equity)</span>
       </div>
@@ -559,7 +559,7 @@ function Row({ cells }: { cells: string[] }) {
       {cells.map((c, i) => (
         <div
           key={i}
-          className={`bg-black/20 px-2 py-1.5 tabular-nums ${i === 0 ? "text-paper/60" : i === 1 ? "text-accent" : "text-paper/80"}`}
+          className={`bg-[#fbf8f2] px-2 py-1.5 tabular-nums ${i === 0 ? "text-ink/60" : i === 1 ? "text-accent" : "text-ink/80"}`}
         >
           {c}
         </div>
@@ -574,7 +574,7 @@ function SourceLink({ s }: { s: { label: string; url: string } }) {
       href={s.url}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-start gap-1 text-[11px] text-paper/50 hover:text-accent transition-colors"
+      className="inline-flex items-start gap-1 text-[11px] text-ink/50 hover:text-accent transition-colors"
     >
       <ExternalIcon className="h-3 w-3 mt-0.5 shrink-0" />
       <span className="underline underline-offset-2">Source: {s.label}</span>
@@ -584,8 +584,8 @@ function SourceLink({ s }: { s: { label: string; url: string } }) {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg bg-white/[0.03] p-2.5">
-      <div className="text-[10px] uppercase tracking-wider text-paper/50 leading-tight">{label}</div>
+    <div className="min-w-0 rounded-lg bg-white/70 p-2.5">
+      <div className="text-[10px] uppercase tracking-wider text-ink/50 leading-tight">{label}</div>
       <div className={`mt-0.5 text-sm sm:text-base font-semibold tabular-nums break-words ${accent ? "text-accent" : ""}`}>{value}</div>
     </div>
   );
@@ -606,7 +606,7 @@ function NumField({
 }) {
   return (
     <label className="block">
-      <span className="block text-xs text-paper/60 mb-1.5">{label}</span>
+      <span className="block text-xs text-ink/60 mb-1.5">{label}</span>
       <input
         type="number"
         inputMode="decimal"
@@ -614,7 +614,7 @@ function NumField({
         value={value || ""}
         placeholder={placeholder}
         onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-paper focus:border-accent focus:outline-none"
+        className="w-full rounded-lg border border-black/10 bg-[#fbf8f2] px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
       />
     </label>
   );

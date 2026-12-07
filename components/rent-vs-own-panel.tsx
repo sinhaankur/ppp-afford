@@ -53,7 +53,7 @@ function Slider({
   return (
     <label className="block">
       <span className="flex items-baseline justify-between">
-        <span className="text-sm font-medium text-paper/90">{label}</span>
+        <span className="text-sm font-medium text-ink/90">{label}</span>
         <span className="font-mono text-xs text-accent tabular-nums">{display}</span>
       </span>
       <input
@@ -203,7 +203,7 @@ export function RentVsOwnPanel({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease }}
-      className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8"
+      className="mt-10 rounded-2xl border border-black/10 bg-white/70 p-6 md:p-8"
     >
       <header className="mb-6 flex items-start gap-3">
         <span className="mt-0.5 text-accent">
@@ -213,10 +213,10 @@ export function RentVsOwnPanel({
           <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
             Now vs. later
           </div>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-paper">
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
             What you pay now vs. what you&apos;d pay owning
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper/70">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/70">
             Renting is one clean number. Owning is a mortgage <em>plus</em> taxes, insurance,
             upkeep and the costs you can&apos;t negotiate. Drag the sliders — it&apos;s all live.
           </p>
@@ -236,29 +236,29 @@ export function RentVsOwnPanel({
       {/* The two columns: NOW (rent) vs FUTURE (own) */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* NOW */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="flex items-center gap-2 text-sm font-medium text-paper">
-            <HomeIcon size={18} className="text-paper/60" />
+        <div className="rounded-2xl border border-black/10 bg-white/70 p-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+            <HomeIcon size={18} className="text-ink/60" />
             Now — renting
           </div>
-          <div className="mt-3 text-3xl font-semibold text-paper">
+          <div className="mt-3 text-3xl font-semibold text-ink">
             <Money amount={rvo.monthlyRentNow} currency={cur} />
-            <span className="text-base font-normal text-muted"> /mo</span>
+            <span className="text-base font-normal text-ink/55"> /mo</span>
           </div>
-          <div className="mt-1 text-xs text-muted">One payment. Rises ~{rentGrowth}%/yr.</div>
+          <div className="mt-1 text-xs text-ink/55">One payment. Rises ~{rentGrowth}%/yr.</div>
         </div>
 
         {/* FUTURE */}
         <div className="rounded-2xl border border-accent/30 bg-accent/[0.06] p-5">
-          <div className="flex items-center gap-2 text-sm font-medium text-paper">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
             <KeyIcon size={18} className="text-accent" />
             Later — owning
           </div>
-          <div className="mt-3 text-3xl font-semibold text-paper">
+          <div className="mt-3 text-3xl font-semibold text-ink">
             <Money amount={rvo.monthlyOwnNow} currency={cur} />
-            <span className="text-base font-normal text-muted"> /mo</span>
+            <span className="text-base font-normal text-ink/55"> /mo</span>
           </div>
-          <div className="mt-2 space-y-1 text-xs text-paper/70">
+          <div className="mt-2 space-y-1 text-xs text-ink/70">
             <CostRow label="Mortgage (P&I)" amount={rvo.ownBreakdown.principalInterest} currency={cur} />
             <CostRow label="Property tax" amount={rvo.ownBreakdown.propertyTax} currency={cur} />
             <CostRow label="Insurance" amount={rvo.ownBreakdown.insurance} currency={cur} />
@@ -268,10 +268,10 @@ export function RentVsOwnPanel({
       </div>
 
       {/* Gap + break-even verdict */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4">
-        <div className="text-sm text-paper/80">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-black/10 bg-white/70 px-5 py-4">
+        <div className="text-sm text-ink/80">
           Owning costs{" "}
-          <span className={rvo.monthlyGap >= 0 ? "text-paper font-semibold" : "text-accent font-semibold"}>
+          <span className={rvo.monthlyGap >= 0 ? "text-ink font-semibold" : "text-accent font-semibold"}>
             {formatMoney(Math.abs(rvo.monthlyGap), cur)}/mo {rvo.monthlyGap >= 0 ? "more" : "less"}
           </span>{" "}
           up front than renting.
@@ -279,11 +279,11 @@ export function RentVsOwnPanel({
         <div className="flex items-center gap-2 text-sm">
           <TrendUpIcon size={16} className="text-accent" />
           {rvo.breakEvenYear ? (
-            <span className="text-paper">
+            <span className="text-ink">
               Break-even: <span className="font-semibold text-accent">year {rvo.breakEvenYear}</span>
             </span>
           ) : (
-            <span className="text-paper/70">Never breaks even in 30 years</span>
+            <span className="text-ink/70">Never breaks even in 30 years</span>
           )}
         </div>
       </div>
@@ -311,9 +311,9 @@ export function RentVsOwnPanel({
           display={`${stayYears} yr`}
         />
       </div>
-      <p className="mt-3 text-[11px] text-muted">
+      <p className="mt-3 text-[11px] text-ink/55">
         Rent rises {rentGrowth}%/yr and home price grows {appreciation}%/yr — change these in the
-        form&apos;s <span className="text-paper/70">Ownership cost assumptions</span>.
+        form&apos;s <span className="text-ink/70">Ownership cost assumptions</span>.
       </p>
 
       {/* THE SQUEEZE */}
@@ -335,7 +335,7 @@ export function RentVsOwnPanel({
         stayYears={Math.max(stayYears, 10)}
       />
 
-      <p className="mt-6 text-[11px] leading-relaxed text-muted">
+      <p className="mt-6 text-[11px] leading-relaxed text-ink/55">
         Method: rent-vs-own counts the down payment, buying/selling frictions, all
         ongoing costs, and the equity you&apos;d recover at a sale — like the NYT rent-vs-buy
         model. Insurance, tax and maintenance rates are indicative and editable. This is an
@@ -378,16 +378,16 @@ function SpecificHome({
     : { tone: "over", text: "Beyond what your salary can carry on the 28/36 rule." };
 
   const inputCls =
-    "w-full rounded-xl bg-white/5 border border-white/10 pl-9 pr-3 py-2.5 text-paper " +
-    "placeholder:text-muted focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20";
+    "w-full rounded-xl bg-white/70 border border-black/10 pl-9 pr-3 py-2.5 text-ink " +
+    "placeholder:text-ink/55 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20";
 
   return (
-    <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <div className="flex items-center gap-2 text-sm font-medium text-paper">
+    <div className="mb-6 rounded-2xl border border-black/10 bg-white/70 p-5">
+      <div className="flex items-center gap-2 text-sm font-medium text-ink">
         <SearchHomeIcon size={18} className="text-accent" />
         Checking a specific home?
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-paper/65">
+      <p className="mt-1 text-xs leading-relaxed text-ink/65">
         Paste a real asking price and the whole page runs on <em>that</em> house. Then open it on a
         real listing site to verify — we link out because portals like HouseSigma and Zillow block
         embedding and need a login.
@@ -395,9 +395,9 @@ function SpecificHome({
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-xs text-muted">Asking price</span>
+          <span className="mb-1 block text-xs text-ink/55">Asking price</span>
           <span className="relative block">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{sym}</span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/55">{sym}</span>
             <input
               type="number"
               min={0}
@@ -412,9 +412,9 @@ function SpecificHome({
           </span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-muted">Its rent / month (optional)</span>
+          <span className="mb-1 block text-xs text-ink/55">Its rent / month (optional)</span>
           <span className="relative block">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{sym}</span>
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/55">{sym}</span>
             <input
               type="number"
               min={0}
@@ -434,10 +434,10 @@ function SpecificHome({
         <div
           className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${
             verdict.tone === "ok"
-              ? "border-accent/30 bg-accent/[0.06] text-paper/90"
+              ? "border-accent/30 bg-accent/[0.06] text-ink/90"
               : verdict.tone === "stretch"
-              ? "border-amber-400/25 bg-amber-400/[0.05] text-paper/90"
-              : "border-rose-400/25 bg-rose-400/[0.05] text-paper/90"
+              ? "border-amber-400/25 bg-amber-400/[0.05] text-ink/90"
+              : "border-rose-400/25 bg-rose-400/[0.05] text-ink/90"
           }`}
         >
           <span>
@@ -458,7 +458,7 @@ function SpecificHome({
 
       {/* Portal link-outs */}
       <div className="mt-4">
-        <div className="mb-2 text-xs text-muted">
+        <div className="mb-2 text-xs text-ink/55">
           Verify this listing in {country.name}:
         </div>
         <div className="flex flex-wrap gap-2">
@@ -469,10 +469,10 @@ function SpecificHome({
               target="_blank"
               rel="noreferrer noopener"
               title={p.note}
-              className="group inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm text-paper/90 transition-colors duration-150 hover:border-accent/40 hover:text-paper"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/70 px-3.5 py-1.5 text-sm text-ink/90 transition-colors duration-150 hover:border-accent/40 hover:text-ink"
             >
               {p.name}
-              <ExternalIcon size={14} className="text-muted group-hover:text-accent" />
+              <ExternalIcon size={14} className="text-ink/55 group-hover:text-accent" />
             </a>
           ))}
         </div>
@@ -485,7 +485,7 @@ function CostRow({ label, amount, currency }: { label: string; amount: number; c
   return (
     <div className="flex items-center justify-between">
       <span>{label}</span>
-      <span className="tabular-nums text-paper/85">{formatMoney(amount, currency)}</span>
+      <span className="tabular-nums text-ink/85">{formatMoney(amount, currency)}</span>
     </div>
   );
 }
@@ -525,22 +525,22 @@ function BreakEvenChart({
   const stayX = x(Math.min(stayYears, n) - 1);
 
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+    <div className="mt-6 rounded-2xl border border-black/10 bg-white/70 p-4">
       <div className="mb-2 flex flex-wrap items-center gap-4 text-xs">
-        <span className="flex items-center gap-1.5 text-paper/80">
+        <span className="flex items-center gap-1.5 text-ink/80">
           <span className="inline-block h-2 w-3 rounded-sm bg-paper/50" /> Renting (cumulative)
         </span>
-        <span className="flex items-center gap-1.5 text-paper/80">
+        <span className="flex items-center gap-1.5 text-ink/80">
           <span className="inline-block h-2 w-3 rounded-sm bg-accent" /> Owning (true cost)
         </span>
         <span className="ml-auto font-medium text-accent">{verdictText}</span>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="Cumulative cost of renting vs owning over time">
         {/* zero line */}
-        <line x1={pad.l} x2={w - pad.r} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+        <line x1={pad.l} x2={w - pad.r} y1={y(0)} y2={y(0)} stroke="rgba(43,43,43,0.12)" strokeWidth="1" />
         {/* stay-horizon marker */}
-        <line x1={stayX} x2={stayX} y1={pad.t} y2={h - pad.b} stroke="rgba(255,255,255,0.18)" strokeWidth="1" strokeDasharray="3 3" />
-        <text x={stayX} y={h - 10} fill="rgba(255,255,255,0.55)" fontSize="10" textAnchor="middle">
+        <line x1={stayX} x2={stayX} y1={pad.t} y2={h - pad.b} stroke="rgba(43,43,43,0.18)" strokeWidth="1" strokeDasharray="3 3" />
+        <text x={stayX} y={h - 10} fill="rgba(43,43,43,0.55)" fontSize="10" textAnchor="middle">
           you move · yr {stayYears}
         </text>
         {/* break-even marker */}
@@ -553,7 +553,7 @@ function BreakEvenChart({
         <motion.path
           d={path("cumulativeRent")}
           fill="none"
-          stroke="rgba(255,255,255,0.5)"
+          stroke="rgba(43,43,43,0.5)"
           strokeWidth="2"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -569,9 +569,9 @@ function BreakEvenChart({
           transition={{ duration: 0.6, delay: 0.15, ease }}
         />
       </svg>
-      <div className="mt-1 px-1 text-[11px] text-muted">
+      <div className="mt-1 px-1 text-[11px] text-ink/55">
         Over {series.length} years, renting totals{" "}
-        <span className="text-paper/80">{formatMoney(rvo.horizonRentTotal, currency)}</span> and owning&apos;s
+        <span className="text-ink/80">{formatMoney(rvo.horizonRentTotal, currency)}</span> and owning&apos;s
         true cost is{" "}
         <span className="text-accent">{formatMoney(rvo.horizonOwnTrueCost, currency)}</span> (after the
         equity you&apos;d get back selling).
@@ -605,19 +605,19 @@ function Squeeze({
   const wantPct = (desiredPrice / scale) * 100;
 
   return (
-    <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-      <div className="flex items-center gap-2 text-sm font-medium text-paper">
+    <div className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-6">
+      <div className="flex items-center gap-2 text-sm font-medium text-ink">
         <CoinsIcon size={18} className="text-accent" />
         The squeeze — the home you want vs. the home you can carry
       </div>
 
       <div className="mt-5 space-y-3">
         <div>
-          <div className="mb-1 flex justify-between text-xs text-muted">
+          <div className="mb-1 flex justify-between text-xs text-ink/55">
             <span>What your salary can carry (28/36 rule)</span>
-            <span className="text-paper/85">{formatMoney(maxHomePrice, cur)}</span>
+            <span className="text-ink/85">{formatMoney(maxHomePrice, cur)}</span>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-white/70">
             <motion.div
               className="h-full rounded-full bg-accent"
               initial={{ width: 0 }}
@@ -627,11 +627,11 @@ function Squeeze({
           </div>
         </div>
         <div>
-          <div className="mb-1 flex justify-between text-xs text-muted">
+          <div className="mb-1 flex justify-between text-xs text-ink/55">
             <span>The home you actually want</span>
-            <span className="text-paper/85">{formatMoney(desiredPrice, cur)}</span>
+            <span className="text-ink/85">{formatMoney(desiredPrice, cur)}</span>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
+          <div className="h-3 w-full overflow-hidden rounded-full bg-white/70">
             <motion.div
               className={`h-full rounded-full ${squeeze.reachable ? "bg-accent/70" : "bg-rose-400/70"}`}
               initial={{ width: 0 }}
@@ -655,27 +655,27 @@ function Squeeze({
       <div
         className={`mt-4 rounded-xl border p-4 text-sm leading-relaxed ${
           squeeze.reachable
-            ? "border-accent/30 bg-accent/[0.06] text-paper/85"
-            : "border-rose-400/20 bg-rose-400/[0.05] text-paper/85"
+            ? "border-accent/30 bg-accent/[0.06] text-ink/85"
+            : "border-rose-400/20 bg-rose-400/[0.05] text-ink/85"
         }`}
       >
         <p>{squeeze.message}</p>
         {!squeeze.reachable && (
-          <ul className="mt-3 space-y-1.5 text-paper/80">
+          <ul className="mt-3 space-y-1.5 text-ink/80">
             <li>
-              <span className="text-rose-300">•</span> Out of reach by{" "}
+              <span className="text-rose-700">•</span> Out of reach by{" "}
               <b>{formatMoney(squeeze.gap, cur)}</b> — about{" "}
               <b>{squeeze.gapAsSalaryYears.toFixed(1)} years</b> of your gross salary.
             </li>
             <li>
-              <span className="text-rose-300">•</span> To close it with cash: about{" "}
+              <span className="text-rose-700">•</span> To close it with cash: about{" "}
               <b>{formatMoney(squeeze.extraDownNeeded, cur)}</b> more saved down.
             </li>
             <li>
-              <span className="text-rose-300">•</span> To close it with income: roughly{" "}
+              <span className="text-rose-700">•</span> To close it with income: roughly{" "}
               <b>{formatMoney(squeeze.extraSalaryNeeded, cur)}/yr</b> more salary.
             </li>
-            <li className="pt-1 text-paper/65">
+            <li className="pt-1 text-ink/65">
               The market isn&apos;t falling to meet you — so the gap closes from your side, or not at
               all. That&apos;s the honest reason renting can be the rational choice, not the fallback.
             </li>
@@ -709,17 +709,17 @@ function CostPressures({
       : 1;
 
   return (
-    <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-      <div className="flex items-center gap-2 text-sm font-medium text-paper">
+    <div className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-6">
+      <div className="flex items-center gap-2 text-sm font-medium text-ink">
         <ScalesIcon size={18} className="text-accent" />
         The costs you don&apos;t control — and why they keep rising
       </div>
 
       {/* Crime slider → insurance */}
-      <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <div className="mt-5 rounded-xl border border-black/10 bg-white/70 p-4">
         <div className="mb-1 flex items-center justify-between">
-          <span className="flex items-center gap-2 text-sm text-paper/90">
-            <CrimeIcon size={18} className="text-paper/60" />
+          <span className="flex items-center gap-2 text-sm text-ink/90">
+            <CrimeIcon size={18} className="text-ink/60" />
             Crime in the area
           </span>
           <span className="font-mono text-xs text-accent">{CRIME_LABELS[crimeLevel]}</span>
@@ -733,7 +733,7 @@ function CostPressures({
           onChange={(e) => setCrimeLevel(Number(e.target.value) as CrimeLevel)}
           className="w-full accent-[#3ECF8E]"
         />
-        <p className="mt-2 text-xs leading-relaxed text-paper/65">
+        <p className="mt-2 text-xs leading-relaxed text-ink/65">
           More crime → more theft and vandalism claims → the insurer prices that in. Watch the
           insurance line move. The tax line doesn&apos;t — it never measured your safety.
         </p>
@@ -746,28 +746,28 @@ function CostPressures({
           const open = openKey === line.key;
           if (line.annual <= 0 && line.key === "hoa") return null;
           return (
-            <div key={line.key} className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
+            <div key={line.key} className="overflow-hidden rounded-xl border border-black/10 bg-white/70">
               <button
                 onClick={() => setOpenKey(open ? null : line.key)}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/[0.03]"
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-[#fbf8f2]"
               >
-                <Icon size={18} className="shrink-0 text-paper/60" />
-                <span className="flex-1 text-sm text-paper/90">{line.label}</span>
+                <Icon size={18} className="shrink-0 text-ink/60" />
+                <span className="flex-1 text-sm text-ink/90">{line.label}</span>
                 {line.rising && (
                   <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-accent">
                     <TrendUpIcon size={13} /> rises
                   </span>
                 )}
-                <span className="font-mono text-sm tabular-nums text-paper">
+                <span className="font-mono text-sm tabular-nums text-ink">
                   {formatMoney(line.annual, currency)}
-                  <span className="text-muted">/yr</span>
+                  <span className="text-ink/55">/yr</span>
                 </span>
               </button>
               {open && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
-                  className="border-t border-white/10 px-4 py-3 text-xs leading-relaxed text-paper/70"
+                  className="border-t border-black/10 px-4 py-3 text-xs leading-relaxed text-ink/70"
                 >
                   {line.why}
                 </motion.div>
@@ -778,15 +778,15 @@ function CostPressures({
       </div>
 
       {/* Totals + the mismatch */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
-        <span className="text-paper/80">Beyond the mortgage, you&apos;re out</span>
-        <span className="font-semibold text-paper">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/10 bg-white/70 px-4 py-3 text-sm">
+        <span className="text-ink/80">Beyond the mortgage, you&apos;re out</span>
+        <span className="font-semibold text-ink">
           {formatMoney(pressures.totalMonthly, currency)}/mo
-          <span className="font-normal text-muted"> ({formatMoney(pressures.totalAnnual, currency)}/yr)</span>
+          <span className="font-normal text-ink/55"> ({formatMoney(pressures.totalAnnual, currency)}/yr)</span>
         </span>
       </div>
 
-      <div className="mt-3 rounded-xl border border-accent/25 bg-accent/[0.05] px-4 py-3 text-xs leading-relaxed text-paper/85">
+      <div className="mt-3 rounded-xl border border-accent/25 bg-accent/[0.05] px-4 py-3 text-xs leading-relaxed text-ink/85">
         <div className="mb-1 flex items-center gap-1.5 font-medium text-accent">
           <TrendUpIcon size={14} /> In {stayYears} years, these climb ~{((riseFactor - 1) * 100).toFixed(0)}%
         </div>

@@ -18,6 +18,7 @@ import { useCountUp } from "@/lib/use-count-up";
 import { BankIcon, CoinsIcon, TrendUpIcon, ScalesIcon, BoltIcon, CivicIcon, CityHallIcon, UserIcon } from "@/components/icons";
 import { CurvedWheel, WheelItem } from "@/components/curved-wheel";
 import { ScissorsCut } from "@/components/scissors-cut";
+import { FinePrintContract } from "@/components/fine-print-contract";
 import { Country, churnDefaults } from "@/lib/countries";
 import {
   computeSpread,
@@ -773,7 +774,13 @@ function HoldDetail({
 function EdgeDetail({ edges }: { edges: ReturnType<typeof computeEdgeCases> }) {
   const sorted = [...edges].sort((a, b) => Number(b.active) - Number(a.active));
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
+      <FinePrintContract />
+      <p className="text-xs leading-relaxed text-ink/70">
+        The tidy story — a floor, a spread, a steady payment — bends at the edges. These are the
+        clauses written into the small print you sign, each one real and each flagged when it applies
+        to <span className="font-medium text-ink">your</span> numbers:
+      </p>
       {sorted.map((e) => (
         <div
           key={e.key}

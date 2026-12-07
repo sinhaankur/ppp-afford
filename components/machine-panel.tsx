@@ -94,29 +94,29 @@ export function MachinePanel({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease }}
-      className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-6 md:p-8"
+      className="mt-6 rounded-2xl border border-black/10 bg-white/70 p-6 md:p-8"
     >
       <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
         See the machine
       </div>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-paper">
+      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
         Where your money actually goes
       </h2>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-paper/70">
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/70">
         If you bought this {formatMoney(result.maxHomePrice, cur)} home and sold after{" "}
         {holdingYears} years, here&apos;s who got paid — and how little of it stayed yours.
       </p>
 
       {/* Headline: your share of the money that moved */}
-      <div className="mt-6 flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <div className="mt-6 flex items-center gap-5 rounded-2xl border border-black/10 bg-white/70 p-5">
         <ShareDial pct={yourShare} />
         <div>
-          <div className="text-sm text-paper/80">
+          <div className="text-sm text-ink/80">
             Of every dollar that moved through this deal,
           </div>
-          <div className="mt-0.5 text-lg text-paper">
+          <div className="mt-0.5 text-lg text-ink">
             <span className="font-semibold text-accent">{yourShare}%</span> stayed with you —{" "}
-            <span className="text-paper/70">{100 - yourShare}% went to the machine.</span>
+            <span className="text-ink/70">{100 - yourShare}% went to the machine.</span>
           </div>
         </div>
       </div>
@@ -156,7 +156,7 @@ export function MachinePanel({
         </ContextRow>
       </div>
 
-      <p className="mt-6 text-[11px] leading-relaxed text-muted">
+      <p className="mt-6 text-[11px] leading-relaxed text-ink/55">
         Indicative figures: commission {d.commissionPct}%, transfer tax {d.transferTaxPct}%, policy
         rate {d.policyRate}%, {appreciationPct}% annual price growth assumed. Educational model, not
         advice. Sources: Zolo (commission), Ratehub (land transfer tax), WOWA/OSFI (bank share).
@@ -174,7 +174,7 @@ function ShareDial({ pct }: { pct: number }) {
   return (
     <div className="relative h-24 w-24 shrink-0">
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="7" />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(43,43,43,0.1)" strokeWidth="7" />
         <motion.circle
           cx="40"
           cy="40"
@@ -190,7 +190,7 @@ function ShareDial({ pct }: { pct: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
-        <span className="text-xl font-bold tabular-nums text-paper">{counted}%</span>
+        <span className="text-xl font-bold tabular-nums text-ink">{counted}%</span>
       </div>
     </div>
   );
@@ -237,18 +237,18 @@ function FlowBar({
         <span style={{ color }}>
           <Icon size={16} />
         </span>
-        <span className="text-sm font-medium text-paper">{label}</span>
-        <span className="text-xs text-muted">· {note}</span>
+        <span className="text-sm font-medium text-ink">{label}</span>
+        <span className="text-xs text-ink/55">· {note}</span>
         {expandable && (
           <span className="text-[10px] font-medium uppercase tracking-wide text-accent">
             {open ? "hide" : `${breakdown!.length} hands ↓`}
           </span>
         )}
-        <span className="ml-auto font-mono text-sm tabular-nums text-paper">
+        <span className="ml-auto font-mono text-sm tabular-nums text-ink">
           {formatMoney(counted, currency)}
         </span>
       </button>
-      <div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
+      <div className="h-3 w-full overflow-hidden rounded-full bg-white/70">
         {expandable ? (
           // Segmented bar: each intermediary a slice of the same fee.
           <div className="flex h-full w-full" style={{ width: `${pct}%` }}>
@@ -283,7 +283,7 @@ function FlowBar({
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
-          className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] p-4"
+          className="mt-3 overflow-hidden rounded-xl border border-black/10 bg-white/70 p-4"
         >
           <div className="space-y-2">
             {breakdown!.map((b, i) => (
@@ -292,16 +292,16 @@ function FlowBar({
                   className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
                   style={{ backgroundColor: color, opacity: 1 - i * 0.18 }}
                 />
-                <span className="text-paper/90">{b.label}</span>
-                <span className="text-xs text-muted">· {b.note}</span>
-                <span className="ml-auto font-mono tabular-nums text-paper/85">
+                <span className="text-ink/90">{b.label}</span>
+                <span className="text-xs text-ink/55">· {b.note}</span>
+                <span className="ml-auto font-mono tabular-nums text-ink/85">
                   {formatMoney(b.value, currency)}
                 </span>
               </div>
             ))}
           </div>
           {trendNote && (
-            <div className="mt-3 flex gap-2 border-t border-white/10 pt-3 text-xs leading-relaxed text-paper/70">
+            <div className="mt-3 flex gap-2 border-t border-black/10 pt-3 text-xs leading-relaxed text-ink/70">
               <TrendUpIcon size={15} className="mt-0.5 shrink-0 text-accent" />
               <span>{trendNote}</span>
             </div>
@@ -332,8 +332,8 @@ function ChurnVisual({
   // Churn as a share of the home's own value — makes the number land.
   const churnVsPrice = homePrice > 0 ? lifetimeChurnCost / homePrice : 0;
   return (
-    <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-      <div className="text-sm font-medium text-paper">
+    <div className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-6">
+      <div className="text-sm font-medium text-ink">
         This {formatMoney(homePrice, currency)} home, sold{" "}
         <span className="text-accent">{trades}×</span> in its life
       </div>
@@ -349,23 +349,23 @@ function ChurnVisual({
             className="flex flex-col items-center"
           >
             <HomeIcon size={28} className="text-accent" style={{ opacity: 1 - i * 0.05 }} />
-            <span className="mt-1 font-mono text-[10px] text-muted">#{i + 1}</span>
+            <span className="mt-1 font-mono text-[10px] text-ink/55">#{i + 1}</span>
           </motion.div>
         ))}
-        {trades > 12 && <span className="pb-1 text-sm text-muted">+{trades - 12} more</span>}
+        {trades > 12 && <span className="pb-1 text-sm text-ink/55">+{trades - 12} more</span>}
       </div>
 
-      <p className="mt-4 text-sm leading-relaxed text-paper/75">
+      <p className="mt-4 text-sm leading-relaxed text-ink/75">
         A home lasts ~75 years. Held {holdingYears} years at a time, this{" "}
         {formatMoney(homePrice, currency)} home changes hands about{" "}
         <span className="font-semibold text-accent">{trades} times</span> — and because each buyer
         pays more than the last, by the final sale it&apos;s priced near{" "}
-        <span className="text-paper">{formatMoney(salePrice, currency)}</span>. The four walls
+        <span className="text-ink">{formatMoney(salePrice, currency)}</span>. The four walls
         produce nothing new, but every trade re-charges commission and transfer tax on that
         ever-higher price. Over its lifetime the churn alone extracts{" "}
         <span className="font-semibold text-accent">{formatMoney(counted, currency)}</span> in fees
         and taxes —{" "}
-        <span className="text-paper">
+        <span className="text-ink">
           about {churnVsPrice.toFixed(1)}× the home&apos;s own price today
         </span>
         . Only the family living there changes; the institutions collecting stay the same.
@@ -384,12 +384,12 @@ function ContextRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-l-2 border-accent/40 bg-white/[0.02] py-2 pl-4 pr-3">
-      <div className="flex items-center gap-2 text-sm font-medium text-paper">
+    <div className="rounded-xl border-l-2 border-accent/40 bg-white/70 py-2 pl-4 pr-3">
+      <div className="flex items-center gap-2 text-sm font-medium text-ink">
         {icon && <span className="text-accent">{icon}</span>}
         {title}
       </div>
-      <p className="mt-1 text-sm leading-relaxed text-paper/70">{children}</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink/70">{children}</p>
     </div>
   );
 }

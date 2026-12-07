@@ -51,7 +51,7 @@ export function LifeCycleView(p: Props) {
       {/* Plain story first — the point in words before any chart. */}
       <div className="space-y-2">
         {r.story.map((line, i) => (
-          <p key={i} className="flex gap-2 text-sm text-paper/80 leading-relaxed">
+          <p key={i} className="flex gap-2 text-sm text-ink/80 leading-relaxed">
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70" />
             {line}
           </p>
@@ -64,19 +64,19 @@ export function LifeCycleView(p: Props) {
       {/* The one danger, called out if present */}
       {r.mortgageEndsAfterRetirement && (
         <div className="rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-3.5">
-          <p className="text-sm text-paper/85 leading-relaxed">
-            <span className="font-semibold text-amber-200">The pinch:</span> your mortgage runs past the
+          <p className="text-sm text-ink/85 leading-relaxed">
+            <span className="font-semibold text-amber-700">The pinch:</span> your mortgage runs past the
             day your paycheque stops. Starting younger, a bigger down payment, or a shorter term all pull
             the payoff back before retirement.
           </p>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-paper/50">
-        <Legend swatch="bg-accent" label="Your income (rises, then retires)" icon={LifeArcIcon} />
-        <Legend swatch="bg-paper/30" label="Housing cost (only climbs)" icon={HouseAgeIcon} />
+      <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-ink/50">
+        <Legend swatch="bg-[#2a9d6f]" label="Your income (rises, then retires)" icon={LifeArcIcon} />
+        <Legend swatch="bg-ink/40" label="Housing cost (only climbs)" icon={HouseAgeIcon} />
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-sm bg-accent/20" />
+          <span className="inline-block h-2 w-2 rounded-sm bg-[#3ecf8e]/30" />
           The gap = what&apos;s left to live on
         </span>
       </div>
@@ -95,7 +95,7 @@ function Legend({
 }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Icon className="h-3.5 w-3.5 text-paper/60" />
+      <Icon className="h-3.5 w-3.5 text-ink/60" />
       <span className={`inline-block h-2 w-2 rounded-sm ${swatch}`} />
       {label}
     </span>
@@ -140,13 +140,13 @@ function TwoClocks({
   const ticks = [a0, Math.round((a0 + aN) / 2), aN];
 
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+    <div className="rounded-xl border border-black/10 bg-[#fbf8f2] p-3">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Your income over a lifetime against the house's yearly cost">
         {/* retirement marker */}
         {r.retireAge >= a0 && r.retireAge <= aN && (
           <g>
-            <line x1={x(r.retireAge)} y1={6} x2={x(r.retireAge)} y2={H - padB} stroke="rgba(247,245,240,0.18)" strokeDasharray="3 3" />
-            <text x={x(r.retireAge)} y={H - padB + 14} fill="rgba(247,245,240,0.5)" fontSize="8" textAnchor="middle">
+            <line x1={x(r.retireAge)} y1={6} x2={x(r.retireAge)} y2={H - padB} stroke="rgba(43,43,43,0.18)" strokeDasharray="3 3" />
+            <text x={x(r.retireAge)} y={H - padB + 14} fill="rgba(43,43,43,0.5)" fontSize="8" textAnchor="middle">
               retire {r.retireAge}
             </text>
           </g>
@@ -161,19 +161,19 @@ function TwoClocks({
           </g>
         )}
         {/* the gap between income and housing = what's left to live on */}
-        <path d={leftoverArea} fill="rgba(62,207,142,0.10)" stroke="none" />
+        <path d={leftoverArea} fill="rgba(62,207,142,0.12)" stroke="none" />
         {/* house cost line */}
-        <path d={carryPath} fill="none" stroke="rgba(247,245,240,0.35)" strokeWidth="2" />
+        <path d={carryPath} fill="none" stroke="rgba(43,43,43,0.4)" strokeWidth="2" />
         {/* income line */}
-        <path d={incomePath} fill="none" stroke="#3ecf8e" strokeWidth="2.25" />
+        <path d={incomePath} fill="none" stroke="#2a9d6f" strokeWidth="2.25" />
         {/* x ticks */}
         {ticks.map((t) => (
-          <text key={t} x={x(t)} y={H - 4} fill="rgba(247,245,240,0.4)" fontSize="8" textAnchor="middle">
+          <text key={t} x={x(t)} y={H - 4} fill="rgba(43,43,43,0.45)" fontSize="8" textAnchor="middle">
             age {t}
           </text>
         ))}
       </svg>
-      <div className="mt-1 flex items-center justify-between text-[11px] text-paper/55">
+      <div className="mt-1 flex items-center justify-between text-[11px] text-ink/55">
         <span>Worst year: age {r.peakBurdenAge} — housing eats ~{Math.round(r.peakBurdenPct)}% of income</span>
       </div>
     </div>

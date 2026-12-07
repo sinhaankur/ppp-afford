@@ -81,8 +81,8 @@ function Field({
   return (
     <label className="block">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-paper/90">{label}</span>
-        {hint && <span className="shrink-0 text-[11px] text-muted">{hint}</span>}
+        <span className="text-sm font-medium text-ink/90">{label}</span>
+        {hint && <span className="shrink-0 text-[11px] text-ink/55">{hint}</span>}
       </span>
       <span className="mt-2 block">{children}</span>
     </label>
@@ -90,8 +90,8 @@ function Field({
 }
 
 const inputCls =
-  "w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-paper tabular-nums " +
-  "placeholder:text-muted/60 focus:border-accent/60 focus:outline-none focus:ring-2 " +
+  "w-full rounded-xl bg-white/70 border border-black/10 px-4 py-3 text-ink tabular-nums " +
+  "placeholder:text-ink/55/60 focus:border-accent/60 focus:outline-none focus:ring-2 " +
   "focus:ring-accent/20 transition-[border-color,box-shadow] duration-150 ease-house";
 
 /** A money input that shows live thousands-grouping while you type. */
@@ -124,7 +124,7 @@ function MoneyInput({
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted">
+      <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink/55">
         {symbol}
       </span>
       <input
@@ -163,7 +163,7 @@ function Chips({
             className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 ease-house ${
               active
                 ? "border-accent/60 bg-accent/15 text-accent"
-                : "border-white/10 bg-white/5 text-paper/70 hover:border-white/25 hover:text-paper"
+                : "border-black/10 bg-white/70 text-ink/70 hover:border-black/10 hover:text-ink"
             }`}
           >
             {o.label}
@@ -225,13 +225,13 @@ function CountryPicker({
         className={`${inputCls} flex items-center justify-between text-left`}
       >
         <span className="flex items-center gap-2">
-          <HomeIcon size={16} className="text-muted" />
-          <span className="text-paper">{current.name}</span>
-          <span className="text-xs text-muted">
+          <HomeIcon size={16} className="text-ink/55" />
+          <span className="text-ink">{current.name}</span>
+          <span className="text-xs text-ink/55">
             {current.symbol} {current.currency}
           </span>
         </span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-muted transition-transform duration-150 ease-house ${open ? "rotate-180" : ""}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-ink/55 transition-transform duration-150 ease-house ${open ? "rotate-180" : ""}`}>
           <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
@@ -243,7 +243,7 @@ function CountryPicker({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15, ease }}
-            className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-white/10 bg-ink shadow-2xl shadow-black/50"
+            className="absolute z-20 mt-2 w-full overflow-hidden rounded-xl border border-black/10 bg-white shadow-xl shadow-black/10"
           >
             <div className="p-2">
               <input
@@ -269,12 +269,12 @@ function CountryPicker({
                     setOpen(false);
                   }
                 }}
-                className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-paper placeholder:text-muted/60 focus:border-accent/60 focus:outline-none"
+                className="w-full rounded-lg bg-white/70 border border-black/10 px-3 py-2 text-sm text-ink placeholder:text-ink/55/60 focus:border-accent/60 focus:outline-none"
               />
             </div>
             <div className="max-h-64 overflow-y-auto pb-1">
               {matches.length === 0 && (
-                <div className="px-4 py-3 text-sm text-muted">No country matches that.</div>
+                <div className="px-4 py-3 text-sm text-ink/55">No country matches that.</div>
               )}
               {matches.map((c, i) => (
                 <button
@@ -283,11 +283,11 @@ function CountryPicker({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(c.code)}
                   className={`flex w-full items-center justify-between px-4 py-2 text-left text-sm transition-colors duration-100 ${
-                    i === active ? "bg-accent/15 text-paper" : "text-paper/80 hover:bg-white/5"
+                    i === active ? "bg-accent/15 text-ink" : "text-ink/80 hover:bg-[#fbf8f2]"
                   } ${c.code === value ? "font-medium" : ""}`}
                 >
                   <span>{c.name}</span>
-                  <span className="text-xs text-muted">
+                  <span className="text-xs text-ink/55">
                     {c.symbol} {c.currency}
                   </span>
                 </button>
@@ -364,7 +364,7 @@ export function CalculatorForm({
           onChange={(e) => set("age", Number(e.target.value))}
           className="w-full"
         />
-        <span className="mt-1 block text-[11px] text-muted">
+        <span className="mt-1 block text-[11px] text-ink/55">
           A longer runway to retirement means a longer mortgage — and a bigger home within reach.
         </span>
       </Field>
@@ -381,7 +381,7 @@ export function CalculatorForm({
           onChange={(e) => set("termOverrideYears", Number(e.target.value))}
           className="w-full"
         />
-        <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
+        <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-ink/55">
           <span>A shorter term means less lifetime interest; a longer one, a bigger loan.</span>
           {state.termOverrideYears != null && (
             <button
@@ -403,11 +403,11 @@ export function CalculatorForm({
           placeholder="e.g. 50,000"
         />
         <Chips options={downPresets} value={state.downPayment} onPick={(v) => set("downPayment", v)} />
-        <span className="mt-2 block text-[11px] text-muted">
+        <span className="mt-2 block text-[11px] text-ink/55">
           That&apos;s{" "}
-          <span className={downPct >= 20 ? "text-accent" : "text-paper/80"}>≈ {downPct}%</span> of a{" "}
+          <span className={downPct >= 20 ? "text-accent" : "text-ink/80"}>≈ {downPct}%</span> of a{" "}
           {formatMoney(typicalHome, country.currency)} typical local home.{" "}
-          {downPct < 20 && <span className="text-muted">Under 20% usually means mortgage insurance.</span>}
+          {downPct < 20 && <span className="text-ink/55">Under 20% usually means mortgage insurance.</span>}
         </span>
       </Field>
 
@@ -432,21 +432,21 @@ export function CalculatorForm({
         />
       </Field>
 
-      <p className="pt-1 text-[11px] leading-relaxed text-muted">
+      <p className="pt-1 text-[11px] leading-relaxed text-ink/55">
         Monthly debts = car loans, student loans, card minimums. They eat into the 36% rule.
       </p>
 
       {/* Ownership cost assumptions — the fields that were hidden in the engine. */}
-      <div className="rounded-xl border border-white/10 bg-white/[0.02]">
+      <div className="rounded-xl border border-black/10 bg-white/70">
         <button
           type="button"
           onClick={() => setShowCosts((s) => !s)}
           className="flex w-full items-center gap-2 px-4 py-3 text-left"
         >
           <ScalesIcon size={16} className="text-accent" />
-          <span className="text-sm font-medium text-paper">Ownership cost assumptions</span>
-          <span className="ml-auto text-[11px] text-muted">{showCosts ? "hide" : "edit"}</span>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-muted transition-transform duration-150 ease-house ${showCosts ? "rotate-180" : ""}`}>
+          <span className="text-sm font-medium text-ink">Ownership cost assumptions</span>
+          <span className="ml-auto text-[11px] text-ink/55">{showCosts ? "hide" : "edit"}</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={`text-ink/55 transition-transform duration-150 ease-house ${showCosts ? "rotate-180" : ""}`}>
             <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
@@ -460,7 +460,7 @@ export function CalculatorForm({
               transition={{ duration: 0.25, ease }}
               className="overflow-hidden"
             >
-              <div className="space-y-4 border-t border-white/10 px-4 py-4">
+              <div className="space-y-4 border-t border-black/10 px-4 py-4">
                 <PctRow icon={<ScalesIcon size={15} />} label="Property tax" value={state.propertyTaxPct} max={5} onChange={(v) => set("propertyTaxPct", v)} note="of home value / year" />
                 <PctRow icon={<ShieldIcon size={15} />} label="Home insurance" value={state.insurancePct} max={3} onChange={(v) => set("insurancePct", v)} note="of home value / year" />
                 <PctRow icon={<WrenchIcon size={15} />} label="Maintenance" value={state.maintenancePct} max={4} onChange={(v) => set("maintenancePct", v)} note="the ‘1% rule’" />
@@ -520,8 +520,8 @@ function PctRow({
   return (
     <div>
       <div className="flex items-center gap-2">
-        <span className="text-muted">{icon}</span>
-        <span className="text-sm text-paper/90">{label}</span>
+        <span className="text-ink/55">{icon}</span>
+        <span className="text-sm text-ink/90">{label}</span>
         <span className="ml-auto font-mono text-xs text-accent tabular-nums">{value}%</span>
       </div>
       <input
@@ -533,7 +533,7 @@ function PctRow({
         onChange={(e) => onChange(Number(e.target.value))}
         className="mt-1.5 w-full"
       />
-      <span className="mt-0.5 block text-[10px] text-muted">{note}</span>
+      <span className="mt-0.5 block text-[10px] text-ink/55">{note}</span>
     </div>
   );
 }

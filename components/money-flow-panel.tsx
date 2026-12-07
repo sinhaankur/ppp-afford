@@ -17,10 +17,10 @@ import { AffordResult } from "@/lib/affordability";
 import { BankIcon, CityHallIcon, ShieldIcon, UserIcon } from "@/components/icons";
 
 const TONE: Record<FlowEntity["tone"], { ring: string; text: string; icon: (p: { className?: string }) => JSX.Element }> = {
-  bank: { ring: "border-red-400/40", text: "text-red-300", icon: BankIcon },
-  tax: { ring: "border-amber-400/40", text: "text-amber-300", icon: CityHallIcon },
-  insurer: { ring: "border-sky-400/40", text: "text-sky-300", icon: ShieldIcon },
-  land: { ring: "border-violet-400/40", text: "text-violet-300", icon: UserIcon },
+  bank: { ring: "border-red-400/40", text: "text-red-700", icon: BankIcon },
+  tax: { ring: "border-amber-400/40", text: "text-amber-700", icon: CityHallIcon },
+  insurer: { ring: "border-sky-400/40", text: "text-sky-700", icon: ShieldIcon },
+  land: { ring: "border-violet-400/40", text: "text-violet-700", icon: UserIcon },
   you: { ring: "border-accent/50", text: "text-accent", icon: UserIcon },
 };
 
@@ -59,12 +59,12 @@ export function MoneyFlowPanel({
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+    <section className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-5 sm:p-6">
       <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
         How it all connects
       </div>
       <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight">Where your money goes</h2>
-      <p className="mt-1 text-sm text-paper/70 leading-relaxed">
+      <p className="mt-1 text-sm text-ink/70 leading-relaxed">
         One home payment, split between everyone with a claim on it. In month one, only{" "}
         <span className="text-accent font-medium">{Math.round(flow.keepSharePct)}%</span> of it becomes
         yours — the rest flows out. Tap any part to see how it works.
@@ -82,30 +82,30 @@ export function MoneyFlowPanel({
             <button
               key={e.key}
               onClick={() => jump(e.section)}
-              className={`w-full rounded-xl border ${t.ring} bg-black/20 p-3.5 text-left transition-colors hover:bg-white/[0.04]`}
+              className={`w-full rounded-xl border ${t.ring} bg-[#fbf8f2] p-3.5 text-left transition-colors hover:bg-[#fbf8f2]`}
             >
               <div className="flex items-center gap-3">
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.04] ${t.text}`}>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/70 ${t.text}`}>
                   <Icon className="h-4.5 w-4.5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-paper">{e.label}</div>
-                  <div className="text-xs text-paper/55">{e.role}</div>
+                  <div className="text-sm font-semibold text-ink">{e.label}</div>
+                  <div className="text-xs text-ink/55">{e.role}</div>
                 </div>
                 <div className="text-right">
                   <div className={`text-sm font-semibold tabular-nums ${t.text}`}>{fmt(e.monthly)}/mo</div>
                   {e.lifetime != null && (
-                    <div className="text-[10px] text-paper/45">{fmt(e.lifetime)} over {result.mortgageTermYears}y</div>
+                    <div className="text-[10px] text-ink/45">{fmt(e.lifetime)} over {result.mortgageTermYears}y</div>
                   )}
                 </div>
               </div>
-              <p className="mt-2 text-xs text-paper/65 leading-relaxed">{e.note}</p>
+              <p className="mt-2 text-xs text-ink/65 leading-relaxed">{e.note}</p>
             </button>
           );
         })}
       </div>
 
-      <p className="mt-4 text-xs text-paper/50 leading-relaxed">
+      <p className="mt-4 text-xs text-ink/50 leading-relaxed">
         The land and seller took the price up front — your down payment plus everything the bank
         advanced. From then on, the monthly flow above is the system keeping itself fed.
       </p>
@@ -167,17 +167,17 @@ function FlowDiagram({
         })}
         {/* YOU hub */}
         <circle cx={cx} cy={cy} r="40" fill="rgba(62,207,142,0.12)" stroke="#3ecf8e" strokeWidth="1.5" />
-        <text x={cx} y={cy - 2} fill="#f7f5f0" fontSize="13" fontWeight="700" textAnchor="middle">YOU</text>
-        <text x={cx} y={cy + 14} fill="rgba(247,245,240,0.6)" fontSize="9" textAnchor="middle">one payment</text>
+        <text x={cx} y={cy - 2} fill="#2b2b2b" fontSize="13" fontWeight="700" textAnchor="middle">YOU</text>
+        <text x={cx} y={cy + 14} fill="rgba(43,43,43,0.6)" fontSize="9" textAnchor="middle">one payment</text>
         {/* entity nodes */}
         {others.map((e, i) => {
           const p = positions[i] ?? positions[0];
           const col = strokeFor[e.tone];
           return (
             <g key={e.key} style={{ cursor: "pointer" }} onClick={() => onJump(e.section)}>
-              <rect x={p.x - 85} y={p.y - 24} width="170" height="48" rx="12" fill="rgba(13,15,20,0.9)" stroke={col} strokeOpacity="0.5" />
-              <text x={p.x} y={p.y - 4} fill="#f7f5f0" fontSize="12" fontWeight="600" textAnchor="middle">{e.label}</text>
-              <text x={p.x} y={p.y + 12} fill="rgba(247,245,240,0.55)" fontSize="9" textAnchor="middle">{e.role}</text>
+              <rect x={p.x - 85} y={p.y - 24} width="170" height="48" rx="12" fill="#ffffff" stroke={col} strokeOpacity="0.55" strokeWidth="1.25" />
+              <text x={p.x} y={p.y - 4} fill="#2b2b2b" fontSize="12" fontWeight="600" textAnchor="middle">{e.label}</text>
+              <text x={p.x} y={p.y + 12} fill="rgba(43,43,43,0.55)" fontSize="9" textAnchor="middle">{e.role}</text>
             </g>
           );
         })}

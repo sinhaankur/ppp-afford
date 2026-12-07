@@ -71,9 +71,9 @@ export function PaymentTeardown({
     key === "interest" || key === "equity" ? "bank" : key === "tax" ? "tax" : "factors";
 
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+    <div className="rounded-xl border border-black/10 bg-[#fbf8f2] p-4">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs font-mono uppercase tracking-wider text-paper/50">What you pay / month</span>
+        <span className="text-xs font-mono uppercase tracking-wider text-ink/50">What you pay / month</span>
         <span className="text-2xl font-semibold tabular-nums">{fmt(total)}</span>
       </div>
 
@@ -116,16 +116,16 @@ export function PaymentTeardown({
             >
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: l.color }} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs text-paper/80">{l.label}</span>
-                <span className="block text-[10px] text-paper/45">{l.who}</span>
+                <span className="block truncate text-xs text-ink/80">{l.label}</span>
+                <span className="block text-[10px] text-ink/45">{l.who}</span>
               </span>
-              <span className="text-xs font-semibold tabular-nums text-paper/70">{fmt(l.monthly)}</span>
+              <span className="text-xs font-semibold tabular-nums text-ink/70">{fmt(l.monthly)}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="mt-3 text-xs text-paper/55 leading-relaxed">
+      <p className="mt-3 text-xs text-ink/55 leading-relaxed">
         Only the <span className="text-accent font-medium">equity</span> slice becomes yours. Everything
         else is the cost of holding the home — tap any slice to see how it works.
       </p>

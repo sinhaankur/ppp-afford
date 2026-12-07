@@ -74,24 +74,24 @@ export default function Home() {
         <h1 className="mt-2.5 text-4xl md:text-5xl font-semibold leading-[1.05] tracking-tight">
           Can I afford to live there?
         </h1>
-        <p className="mt-3.5 max-w-xl text-base text-paper/70 leading-relaxed">
+        <p className="mt-3.5 max-w-xl text-base text-ink/70 leading-relaxed">
           Your salary and a country in — your{" "}
-          <span className="text-paper">affordability score</span>, home tier and{" "}
-          <span className="text-paper">world rank</span> out, then where the money really goes.
+          <span className="text-ink">affordability score</span>, home tier and{" "}
+          <span className="text-ink">world rank</span> out, then where the money really goes.
           Real numbers: live World Bank data and the actual lender math.
         </p>
-        <div className="mt-4 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-muted">
-          <span className="text-paper/60">Salary</span>
+        <div className="mt-4 flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-ink/55">
+          <span className="text-ink/60">Salary</span>
           <span className="text-accent/50">→</span>
-          <span className="text-paper/60">Score</span>
+          <span className="text-ink/60">Score</span>
           <span className="text-accent/50">→</span>
-          <span className="text-paper/60">The machine</span>
+          <span className="text-ink/60">The machine</span>
         </div>
       </header>
       </Reveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,420px)_1fr] gap-6 lg:gap-10">
-        <section className="lg:sticky lg:top-12 h-fit rounded-2xl bg-white/[0.03] border border-white/10 p-5 sm:p-6">
+        <section className="lg:sticky lg:top-12 h-fit rounded-2xl bg-white/70 border border-black/10 p-5 sm:p-6">
           <CalculatorForm state={form} onChange={setForm} />
         </section>
 
@@ -171,9 +171,9 @@ export default function Home() {
 
           <Reveal id="machine">
             {/* Holding-period control for the machine view. */}
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <div className="mt-6 rounded-2xl border border-black/10 bg-white/70 p-5">
               <label className="block">
-                <span className="text-sm font-medium text-paper/90">
+                <span className="text-sm font-medium text-ink/90">
                   Years before you sell — {holdingYears}
                 </span>
                 <input
@@ -184,7 +184,7 @@ export default function Home() {
                   onChange={(e) => setHoldingYears(Number(e.target.value))}
                   className="mt-2 w-full"
                 />
-                <span className="mt-1 block text-[11px] text-muted">
+                <span className="mt-1 block text-[11px] text-ink/55">
                   Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
                   assumptions.
                 </span>
@@ -223,10 +223,10 @@ export default function Home() {
         </section>
       </div>
 
-      <footer className="mt-16 border-t border-white/10 pt-6 text-xs leading-relaxed text-muted">
+      <footer className="mt-16 border-t border-black/10 pt-6 text-xs leading-relaxed text-ink/55">
         <p>
           Method: the standard Fannie Mae / CFPB{" "}
-          <span className="text-paper/70">28/36 debt-to-income rule</span>, with the maximum loan
+          <span className="text-ink/70">28/36 debt-to-income rule</span>, with the maximum loan
           solved from the mortgage amortization formula. PPP conversion factors are fetched live from
           the{" "}
           <a
@@ -240,7 +240,7 @@ export default function Home() {
           (indicator PA.NUS.PPP). Typical home price-to-income ratios are indicative figures from
           Numbeo, 2025. This is an educational estimate, not financial advice or a loan offer.
         </p>
-        <p className="mt-4 text-paper/50">
+        <p className="mt-4 text-ink/50">
           Built by{" "}
           <a
             href="https://www.sinhaankur.com"

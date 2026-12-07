@@ -8,7 +8,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   scroll-behavior: smooth;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -25,17 +25,17 @@ html {
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 body {
-  background: #0d0f14;
-  color: #f7f5f0;
+  background: #ecebe4;
+  color: #2b2b2b;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle starfield-free gradient wash in the house spirit, calm not busy. */
+/* Subtle warm paper wash — calm editorial ground, not busy. */
 .bg-wash {
   background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(62, 207, 142, 0.10), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(80, 120, 255, 0.08), transparent 55%);
+    radial-gradient(1200px 600px at 15% -10%, rgba(192, 57, 43, 0.06), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(43, 43, 43, 0.04), transparent 55%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -51,7 +51,7 @@ input[type="range"] {
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(43, 43, 43, 0.16);
   outline: none;
   /* Let a vertical swipe scroll the PAGE even when the finger lands on a slider.
      The form is mostly full-width sliders, and without this a touch that starts on
@@ -65,16 +65,16 @@ input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: #3ecf8e;
+  background: #c0392b;
   cursor: pointer;
-  border: 3px solid #0d0f14;
-  box-shadow: 0 0 0 1px rgba(62, 207, 142, 0.5);
+  border: 3px solid #ecebe4;
+  box-shadow: 0 0 0 1px rgba(192, 57, 43, 0.5);
 }
 input[type="range"]::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: #3ecf8e;
+  background: #c0392b;
   cursor: pointer;
-  border: 3px solid #0d0f14;
+  border: 3px solid #ecebe4;
 }

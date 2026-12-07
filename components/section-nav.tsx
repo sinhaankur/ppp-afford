@@ -40,7 +40,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
   return (
     <nav
       aria-label="Sections"
-      className="sticky top-0 z-30 -mx-6 mb-6 border-b border-white/10 bg-ink/80 px-6 py-2.5 backdrop-blur-md md:-mx-0 md:rounded-full md:border md:px-2 md:py-1.5"
+      className="sticky top-0 z-30 -mx-6 mb-6 border-b border-black/10 bg-paper/80 px-6 py-2.5 backdrop-blur-md md:-mx-0 md:rounded-full md:border md:border-black/10 md:bg-white/70 md:px-2 md:py-1.5 md:shadow-sm"
     >
       <div className="flex gap-1 overflow-x-auto no-scrollbar">
         {sections.map((s) => {
@@ -51,7 +51,7 @@ export function SectionNav({ sections }: { sections: NavSection[] }) {
               onClick={() => go(s.id)}
               aria-current={on ? "true" : undefined}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-200 ${
-                on ? "bg-accent text-black" : "text-paper/60 hover:text-paper hover:bg-white/[0.06]"
+                on ? "bg-accent text-white shadow-sm" : "text-ink/55 hover:text-ink hover:bg-black/[0.04]"
               }`}
             >
               {s.label}

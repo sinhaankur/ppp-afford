@@ -13,10 +13,14 @@ const config: Config = {
         xs: "420px",
       },
       colors: {
-        ink: "#0d0f14",
-        paper: "#f7f5f0",
-        accent: "#3ECF8E",
-        muted: "#8a8f9a",
+        // Bright editorial palette (warm paper + charcoal + brick-red), from the
+        // reference infographics. `ink` = text/dark, `paper` = warm page ground.
+        ink: "#2b2b2b",
+        paper: "#ecebe4",
+        accent: "#c0392b", // brick red — the one punch colour
+        muted: "#6f6d66",
+        rail: "#c7c6c2", // grey neutral bars / dividers
+        blush: "#e8b9bc", // soft fill
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],

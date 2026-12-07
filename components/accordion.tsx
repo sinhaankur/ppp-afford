@@ -61,9 +61,9 @@ function AccordionRow({
   const rail = TONE_RAIL[item.tone ?? "default"];
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-colors
+      className={`relative overflow-hidden rounded-2xl border border-black/10 bg-white/70 transition-colors
         before:absolute before:left-0 before:top-0 before:h-full before:w-[3px] before:content-[''] ${rail}
-        ${open ? "bg-white/[0.05]" : "hover:bg-white/[0.04]"}`}
+        ${open ? "bg-white/70" : "hover:bg-[#fbf8f2]"}`}
     >
       <button
         onClick={onToggle}
@@ -72,21 +72,21 @@ function AccordionRow({
         className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5"
       >
         {Icon && (
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-accent">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/70 text-accent">
             <Icon className="h-4.5 w-4.5" />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-tight text-paper">{item.title}</span>
+          <span className="block text-[15px] font-semibold leading-tight text-ink">{item.title}</span>
           {item.summary && !open && (
-            <span className="mt-0.5 block truncate text-xs text-paper/55">{item.summary}</span>
+            <span className="mt-0.5 block truncate text-xs text-ink/55">{item.summary}</span>
           )}
         </span>
         {item.badge && (
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-paper/80">{item.badge}</span>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-ink/80">{item.badge}</span>
         )}
         <ChevronIcon
-          className={`h-4 w-4 shrink-0 text-paper/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-ink/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
         />
       </button>
       {/* grid-rows trick → smooth height transition, house ease */}
