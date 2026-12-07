@@ -31,6 +31,7 @@ export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
   const [ppp, setPpp] = useState<PppResult | null>(null);
   const [holdingYears, setHoldingYears] = useState(7);
+  const [tab, setTab] = useState("score");
 
   // Fetch live PPP whenever the country changes.
   useEffect(() => {
@@ -97,129 +98,122 @@ export default function Home() {
         </section>
 
         <section>
-          <SectionNav sections={NAV} />
+          <SectionNav sections={NAV} active={tab} onChange={setTab} />
 
-          <Reveal id="score">
-            <ResultPanel
-              result={result}
-              country={country}
-              annualSalary={form.annualSalary}
-              ppp={ppp}
-            />
-          </Reveal>
+          {/* One panel at a time — the nav is a tab switcher, not an endless scroll.
+              The wrapper strips each panel's own leading top margin (they were written
+              to stack) so there's no gap under the tab bar. */}
+          <Reveal key={tab} id={tab} className="[&>*]:!mt-0">
+            {tab === "score" && (
+              <ResultPanel
+                result={result}
+                country={country}
+                annualSalary={form.annualSalary}
+                ppp={ppp}
+              />
+            )}
 
-          {/* How it connects — the relational hub: YOU at the centre, every entity
-              you pay around you with the real amount, each a jump into its section. */}
-          <Reveal id="flow">
-            <MoneyFlowPanel
-              country={country}
-              result={result}
-              annualRatePct={form.annualRatePct}
-              downPayment={form.downPayment}
-              propertyTaxPct={form.propertyTaxPct}
-              insurancePct={form.insurancePct}
-            />
-          </Reveal>
+            {tab === "flow" && (
+              <MoneyFlowPanel
+                country={country}
+                result={result}
+                annualRatePct={form.annualRatePct}
+                downPayment={form.downPayment}
+                propertyTaxPct={form.propertyTaxPct}
+                insurancePct={form.insurancePct}
+              />
+            )}
 
-          {/* Country, live — real keyless feeds (rates, CPI, population, migration,
-              jobs) + the land-scarcity story, each with source + graceful fallback. */}
-          <Reveal id="live">
-            <LiveDataPanel country={country} />
-          </Reveal>
+            {tab === "live" && <LiveDataPanel country={country} />}
 
-          {/* Who lives here — single vs dual income, dependents, and the car a
-              family outside a transit core can't skip. Moves the reach honestly. */}
-          <Reveal id="household">
-            <HouseholdPanel
-              country={country}
-              primaryAnnualSalary={form.annualSalary}
-              age={form.age}
-              downPayment={form.downPayment}
-              annualRatePct={form.annualRatePct}
-              monthlyDebts={form.monthlyDebts}
-              termOverrideYears={form.termOverrideYears}
-              incomeMode={form.incomeMode}
-              secondAnnualSalary={form.secondAnnualSalary}
-              dependents={form.dependents}
-              needsCar={form.needsCar}
-              cars={form.cars}
-              carPaymentEach={form.carPaymentEach}
-              carRunningEach={form.carRunningEach}
-              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-            />
-          </Reveal>
+            {tab === "household" && (
+              <HouseholdPanel
+                country={country}
+                primaryAnnualSalary={form.annualSalary}
+                age={form.age}
+                downPayment={form.downPayment}
+                annualRatePct={form.annualRatePct}
+                monthlyDebts={form.monthlyDebts}
+                termOverrideYears={form.termOverrideYears}
+                incomeMode={form.incomeMode}
+                secondAnnualSalary={form.secondAnnualSalary}
+                dependents={form.dependents}
+                needsCar={form.needsCar}
+                cars={form.cars}
+                carPaymentEach={form.carPaymentEach}
+                carRunningEach={form.carRunningEach}
+                onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+              />
+            )}
 
-          {/* Now vs. later — current expense vs. future expense, the squeeze,
-              and the costs you don't control (crime → insurance, tax mismatch). */}
-          <Reveal id="rent-vs-own">
-            <RentVsOwnPanel
-              result={result}
-              country={country}
-              annualSalary={form.annualSalary}
-              annualRatePct={form.annualRatePct}
-              downPayment={form.downPayment}
-              costs={{
-                propertyTaxPct: form.propertyTaxPct,
-                insurancePct: form.insurancePct,
-                maintenancePct: form.maintenancePct,
-                monthlyHoa: form.monthlyHoa,
-                monthlyUtilities: form.monthlyUtilities,
-                rentGrowthPct: form.rentGrowthPct,
-                appreciationPct: form.appreciationPct,
-              }}
-            />
-          </Reveal>
+            {tab === "rent-vs-own" && (
+              <RentVsOwnPanel
+                result={result}
+                country={country}
+                annualSalary={form.annualSalary}
+                annualRatePct={form.annualRatePct}
+                downPayment={form.downPayment}
+                costs={{
+                  propertyTaxPct: form.propertyTaxPct,
+                  insurancePct: form.insurancePct,
+                  maintenancePct: form.maintenancePct,
+                  monthlyHoa: form.monthlyHoa,
+                  monthlyUtilities: form.monthlyUtilities,
+                  rentGrowthPct: form.rentGrowthPct,
+                  appreciationPct: form.appreciationPct,
+                }}
+              />
+            )}
 
-          <Reveal id="machine">
-            {/* Holding-period control for the machine view. */}
-            <div className="mt-6 rounded-2xl border border-black/10 bg-white/70 p-5">
-              <label className="block">
-                <span className="text-sm font-medium text-ink/90">
-                  Years before you sell — {holdingYears}
-                </span>
-                <input
-                  type="range"
-                  min={2}
-                  max={30}
-                  value={holdingYears}
-                  onChange={(e) => setHoldingYears(Number(e.target.value))}
-                  className="mt-2 w-full"
+            {tab === "machine" && (
+              <>
+                {/* Holding-period control for the machine view. */}
+                <div className="mb-6 rounded-2xl border border-black/10 bg-white/70 p-5">
+                  <label className="block">
+                    <span className="text-sm font-medium text-ink/90">
+                      Years before you sell — {holdingYears}
+                    </span>
+                    <input
+                      type="range"
+                      min={2}
+                      max={30}
+                      value={holdingYears}
+                      onChange={(e) => setHoldingYears(Number(e.target.value))}
+                      className="mt-2 w-full"
+                    />
+                    <span className="mt-1 block text-[11px] text-ink/55">
+                      Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
+                      assumptions.
+                    </span>
+                  </label>
+                </div>
+
+                <MachinePanel
+                  result={result}
+                  country={country}
+                  holdingYears={holdingYears}
+                  appreciationPct={form.appreciationPct}
                 />
-                <span className="mt-1 block text-[11px] text-ink/55">
-                  Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
-                  assumptions.
-                </span>
-              </label>
-            </div>
+              </>
+            )}
 
-            <MachinePanel
-              result={result}
-              country={country}
-              holdingYears={holdingYears}
-              appreciationPct={form.appreciationPct}
-            />
-          </Reveal>
+            {tab === "bank" && (
+              <BankEconomicsPanel
+                country={country}
+                loan={result.maxLoan}
+                loanRatePct={form.annualRatePct}
+                termYears={result.mortgageTermYears}
+              />
+            )}
 
-          {/* How the BANK earns on the rate — the companion to "where YOUR money
-              goes": the spread, money creation, compounding, and the edge cases. */}
-          <Reveal id="bank">
-            <BankEconomicsPanel
-              country={country}
-              loan={result.maxLoan}
-              loanRatePct={form.annualRatePct}
-              termYears={result.mortgageTermYears}
-            />
-          </Reveal>
-
-          {/* Drill down a SPECIFIC property — paste a listing's numbers, rent or
-              buy, and see every factor (bank's cut, tax-vs-risk, commute, …). */}
-          <Reveal id="property">
-            <HouseAnalysisPanel
-              country={country}
-              annualSalary={form.annualSalary}
-              annualRatePct={form.annualRatePct}
-              downPayment={form.downPayment}
-            />
+            {tab === "property" && (
+              <HouseAnalysisPanel
+                country={country}
+                annualSalary={form.annualSalary}
+                annualRatePct={form.annualRatePct}
+                downPayment={form.downPayment}
+              />
+            )}
           </Reveal>
         </section>
       </div>

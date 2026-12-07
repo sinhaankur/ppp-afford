@@ -234,17 +234,17 @@ function FlowBar({
         onClick={() => expandable && setOpen((o) => !o)}
         className={`mb-1 flex w-full items-center gap-2 text-left ${expandable ? "cursor-pointer" : "cursor-default"}`}
       >
-        <span style={{ color }}>
+        <span className="shrink-0" style={{ color }}>
           <Icon size={16} />
         </span>
-        <span className="text-sm font-medium text-ink">{label}</span>
-        <span className="text-xs text-ink/55">· {note}</span>
+        <span className="min-w-0 truncate text-sm font-medium text-ink">{label}</span>
+        <span className="hidden min-w-0 truncate text-xs text-ink/55 sm:inline">· {note}</span>
         {expandable && (
-          <span className="text-[10px] font-medium uppercase tracking-wide text-accent">
+          <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-accent">
             {open ? "hide" : `${breakdown!.length} hands ↓`}
           </span>
         )}
-        <span className="ml-auto font-mono text-sm tabular-nums text-ink">
+        <span className="ml-auto shrink-0 font-mono text-sm tabular-nums text-ink">
           {formatMoney(counted, currency)}
         </span>
       </button>

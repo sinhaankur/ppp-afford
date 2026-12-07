@@ -286,16 +286,45 @@ export function BankEconomicsPanel({
         </div>
       </div>
 
-      {/* Wheel (left) + content pane (right) on laptop; stacked on phones. */}
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,230px)_1fr] lg:gap-7">
-        <div className="lg:sticky lg:top-6 h-fit rounded-2xl border border-black/10 bg-white/60 p-3 text-ink lg:py-5">
+      {/* Mobile: a horizontal chip scroller (the arc wheel is a desktop luxury and
+          overflows on phones). Desktop: the curved wheel beside the content pane. */}
+      <div className="mt-5 lg:hidden">
+        <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/40">
+          Six ways · tap to choose
+        </div>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar">
+          {wheelItems.map((w) => {
+            const on = w.id === activeId;
+            const Icon = w.icon;
+            return (
+              <button
+                key={w.id}
+                onClick={() => setActiveId(w.id)}
+                aria-pressed={on}
+                className="flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+                style={{
+                  borderColor: on ? (w.color ?? "#2b2b2b") : "rgba(0,0,0,0.12)",
+                  background: on ? `${w.color ?? "#2b2b2b"}18` : "#fff",
+                  color: on ? (w.color ?? "#2b2b2b") : "rgba(43,43,43,0.7)",
+                }}
+              >
+                <Icon className="h-4 w-4" />
+                {w.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,230px)_1fr] lg:gap-7">
+        <div className="hidden lg:sticky lg:top-6 h-fit rounded-2xl border border-black/10 bg-white/60 p-3 text-ink lg:block lg:py-5">
           <div className="mb-1 px-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/40">
             Six ways · spin to choose
           </div>
           <CurvedWheel items={wheelItems} activeId={activeId} onChange={setActiveId} className="min-h-[340px]" />
         </div>
 
-        <div className="rounded-2xl border border-black/10 bg-white/80 p-5 md:p-7">
+        <div className="min-w-0 rounded-2xl border border-black/10 bg-white/80 p-4 sm:p-5 md:p-7">
           <AnimatePresence mode="wait">
             <motion.div
               key={active.id}
