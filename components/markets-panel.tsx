@@ -140,6 +140,7 @@ export function MarketsPanel({ home, dest }: { home: Country; dest: Country }) {
               unit={ind.unit}
               good={ind.good}
               code={ind.code}
+              skew={ind.skew}
               homeLabel={home.code}
               destLabel={dest.code}
               home={valueOf(ind.code, "home")}
@@ -190,6 +191,7 @@ function MarketRow({
   unit,
   good,
   code,
+  skew,
   homeLabel,
   destLabel,
   home,
@@ -202,6 +204,7 @@ function MarketRow({
   unit: "pct" | "intl$";
   good: "lower" | "higher" | "none";
   code: string;
+  skew?: boolean;
   homeLabel: string;
   destLabel: string;
   home: MarketValue;
@@ -225,7 +228,17 @@ function MarketRow({
   return (
     <article className="rounded-2xl border border-ink/10 bg-sheet/85 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="text-[14px] font-semibold text-ink">{label}</h3>
+        <h3 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+          {label}
+          {skew && (
+            <span
+              title="ILO-modelled estimate — the source advises against ranking countries on it. Read it as a rough shape, not a precise figure."
+              className="cursor-help rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wide text-amber-700"
+            >
+              ≈ modelled
+            </span>
+          )}
+        </h3>
         <a
           href={WB_INDICATOR_PAGE(code)}
           target="_blank"

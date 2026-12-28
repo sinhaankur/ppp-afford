@@ -25,6 +25,8 @@ export interface MarketIndicator {
   unit: "pct" | "intl$";
   note: string;
   group: MarketGroupId;
+  /** True for ILO-modelled estimates the source itself says not to rank on. */
+  skew?: boolean;
 }
 
 export const MARKET_GROUPS: MarketGroup[] = [
@@ -65,6 +67,33 @@ export const MARKET_INDICATORS: MarketIndicator[] = [
     unit: "pct",
     note: "Share of over-15s actually employed.",
     group: "jobs",
+  },
+  {
+    code: "SL.SRV.EMPL.ZS",
+    label: "Jobs in services",
+    good: "none",
+    unit: "pct",
+    note: "Share of all jobs in services — offices, health, tech, retail, hospitality.",
+    group: "jobs",
+    skew: true,
+  },
+  {
+    code: "SL.IND.EMPL.ZS",
+    label: "Jobs in industry",
+    good: "none",
+    unit: "pct",
+    note: "Share of all jobs in industry — manufacturing, construction, energy, mining.",
+    group: "jobs",
+    skew: true,
+  },
+  {
+    code: "SL.AGR.EMPL.ZS",
+    label: "Jobs in agriculture",
+    good: "none",
+    unit: "pct",
+    note: "Share of all jobs in farming. A high share usually signals a lower-income economy.",
+    group: "jobs",
+    skew: true,
   },
   {
     code: "NY.GDP.MKTP.KD.ZG",

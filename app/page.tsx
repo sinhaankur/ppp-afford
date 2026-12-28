@@ -16,6 +16,7 @@ import { compareRelocation, compareStayVsMove } from "@/lib/relocation";
 import { StayVsMovePanel } from "@/components/stay-vs-move-panel";
 import { LiveDataPanel } from "@/components/live-data-panel";
 import { MarketsPanel } from "@/components/markets-panel";
+import { WorkPanel } from "@/components/work-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
 import { HouseholdPanel } from "@/components/household-panel";
 import { BankEconomicsPanel } from "@/components/bank-economics-panel";
@@ -210,6 +211,8 @@ export default function Home() {
         );
       case "markets":
         return <MarketsPanel home={home} dest={dest} />;
+      case "work":
+        return <WorkPanel home={home} dest={dest} />;
       case "live":
         return <LiveDataPanel country={dest} />;
       case "household":

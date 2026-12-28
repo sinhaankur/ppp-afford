@@ -37,6 +37,12 @@ export const EXPLORE_GROUPS: ExploreGroup[] = [
     ],
   },
   {
+    id: "work",
+    label: "Can you work there?",
+    blurb: "Your profession, the job market, and whether your qualifications count",
+    panels: [{ id: "work", label: "Work & credentials" }],
+  },
+  {
     id: "home",
     label: "A specific home",
     blurb: "Paste a real listing and drill into it",
