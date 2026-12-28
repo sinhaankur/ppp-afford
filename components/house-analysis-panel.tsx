@@ -331,7 +331,7 @@ export function HouseAnalysisPanel({ country, annualSalary, annualRatePct, downP
         <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
           House analysis · drill down one property
         </div>
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
+        <h2 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-[2rem]">
           Understand a specific home
         </h2>
         <p className="mt-1 text-sm text-ink/70 leading-relaxed">

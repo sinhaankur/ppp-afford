@@ -64,7 +64,7 @@ export function LifetimePanel({
   return (
     <section className="rounded-2xl border border-black/10 bg-white/80 p-5 md:p-7">
       <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">A lifetime</div>
-      <h3 className="mt-1 text-xl font-semibold tracking-tight text-ink">
+      <h3 className="mt-1.5 font-display text-[1.65rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
         The same house, from child to retiree
       </h3>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/70">

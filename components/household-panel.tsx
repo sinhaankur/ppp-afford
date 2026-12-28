@@ -84,7 +84,7 @@ export function HouseholdPanel(p: Props) {
     <section className="mt-8 rounded-2xl border border-black/10 bg-white/70 p-5 sm:p-6">
       <div className="flex items-center gap-2">
         <HouseholdIcon className="h-5 w-5 text-accent" />
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Who lives here</h2>
+        <h2 className="font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-[2rem]">Who lives here</h2>
       </div>
       <p className="mt-1 text-sm text-ink/70 leading-relaxed">
         The headline number assumes one earner, no kids, no car. Real life moves it — up with a

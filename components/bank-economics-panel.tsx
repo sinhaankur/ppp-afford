@@ -237,10 +237,10 @@ export function BankEconomicsPanel({
       <div className="flex items-center gap-3">
         <span className="font-mono text-4xl font-bold leading-none text-ink/10">00</span>
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#e4572e]">
+          <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
             How the bank makes money
           </div>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink md:text-[28px]">
+          <h2 className="mt-1.5 font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2rem]">
             It isn&apos;t the house — it&apos;s the gap between two rates
           </h2>
         </div>

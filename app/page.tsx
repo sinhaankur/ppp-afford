@@ -1,135 +1,119 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalculatorForm, FormState, defaultForm } from "@/components/calculator-form";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalculatorForm, FormState, defaultForm, destCodeFor } from "@/components/calculator-form";
 import { ResultPanel } from "@/components/result-panel";
 import { MachinePanel } from "@/components/machine-panel";
 import { RentVsOwnPanel } from "@/components/rent-vs-own-panel";
 import { HouseAnalysisPanel } from "@/components/house-analysis-panel";
-import { HouseholdPanel } from "@/components/household-panel";
-import { computeAffordability } from "@/lib/affordability";
+import { affordabilityScore, computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
+import { formatMoney } from "@/lib/format";
 import { PppResult, convertByPpp } from "@/lib/ppp";
+import { levelFor } from "@/lib/levels";
 import { compareRelocation } from "@/lib/relocation";
-import { RelocationBanner } from "@/components/relocation-banner";
-import { Reveal } from "@/components/reveal";
 import { LiveDataPanel } from "@/components/live-data-panel";
+import { MarketsPanel } from "@/components/markets-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
+import { HouseholdPanel } from "@/components/household-panel";
 import { BankEconomicsPanel } from "@/components/bank-economics-panel";
 import { LifetimePanel } from "@/components/lifetime-panel";
+import { RelocationBanner } from "@/components/relocation-banner";
+import { GameStepper, Step } from "@/components/game-stepper";
+import { LiveEstimate } from "@/components/live-estimate";
+import { FormSummary } from "@/components/form-summary";
+import { ExploreChips, ExploreSidebar, PanelPager } from "@/components/explore-nav";
+import { HomeIcon } from "@/components/icons";
 
-// The household panel shows and edits money in DESTINATION currency, but the form
-// stores everything in HOME currency. This converts the money fields in a patch
-// back to home currency before they're stored, so nothing drifts.
-const DEST_MONEY_FIELDS: (keyof FormState)[] = ["secondAnnualSalary", "carPaymentEach", "carRunningEach"];
-function moneyBackToHome(
-  patch: Partial<FormState>,
-  homeFactor: number,
-  destFactor: number
-): Partial<FormState> {
-  if (destFactor <= 0) return patch;
-  const out: Partial<FormState> = { ...patch };
-  for (const k of DEST_MONEY_FIELDS) {
-    if (typeof out[k] === "number") {
-      // dest → intl$ → home
-      (out as Record<string, number>)[k] = convertByPpp(out[k] as number, destFactor, homeFactor);
-    }
-  }
-  return out;
+const ease = [0.16, 1, 0.3, 1] as const;
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+  );
 }
-
-// L2 groups → L3 panels. The deeper "Explore" step is organised into three accordion
-// groups; each opens to reveal its panels, shown one at a time.
-const GROUPS: { id: string; label: string; blurb: string; panels: { id: string; label: string }[] }[] = [
-  {
-    id: "money",
-    label: "Your money",
-    blurb: "Where the money goes, and who really lives here",
-    panels: [
-      { id: "flow", label: "How it connects" },
-      { id: "household", label: "Who lives here" },
-      { id: "lifetime", label: "A lifetime" },
-    ],
-  },
-  {
-    id: "market",
-    label: "The market",
-    blurb: "The country, the lenders, and the long game",
-    panels: [
-      { id: "live", label: "Country, live" },
-      { id: "rent-vs-own", label: "Rent vs own" },
-      { id: "machine", label: "The machine" },
-      { id: "bank", label: "How the bank earns" },
-    ],
-  },
-  {
-    id: "home",
-    label: "A specific home",
-    blurb: "Paste a real listing and drill into it",
-    panels: [{ id: "property", label: "Paste a listing" }],
-  },
-];
-
-type Step = 1 | 2 | 3;
 
 export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
-  const [ppp, setPpp] = useState<PppResult | null>(null); // destination
-  const [homePpp, setHomePpp] = useState<PppResult | null>(null); // where you earn now
+  const [pppHome, setPppHome] = useState<PppResult | null>(null);
+  const [pppDest, setPppDest] = useState<PppResult | null>(null);
   const [holdingYears, setHoldingYears] = useState(7);
   const [step, setStep] = useState<Step>(1);
-  // Step 3 starts with all groups collapsed — the user picks what to explore (the
-  // score already lives in step 2, so nothing is shown twice).
-  const [openGroup, setOpenGroup] = useState<string>("");
+  // Explore opens on the money hub — the map before the deep dives.
   const [panel, setPanel] = useState("flow");
+  const exploreRef = useRef<HTMLDivElement>(null);
+  const panelMounted = useRef(false);
 
-  // Fetch live PPP whenever the destination changes.
+  const home = findCountry(form.homeCountryCode) ?? findCountry("CA")!;
+  const dest = findCountry(destCodeFor(form)) ?? home;
+  const staying = home.code === dest.code;
+
+  // Fetch live PPP for both ends of the move whenever either country changes.
   useEffect(() => {
     let cancelled = false;
-    setPpp(null);
-    fetch(`/api/ppp?code=${form.countryCode}`)
-      .then((r) => r.json())
-      .then((data: PppResult) => {
-        if (!cancelled) setPpp(data);
-      })
-      .catch(() => {
-        if (!cancelled) setPpp(null);
+    setPppHome(null);
+    setPppDest(null);
+    const load = (code: string) =>
+      fetch(`/api/ppp?code=${code}`)
+        .then((r) => r.json())
+        .then((d: PppResult) => d)
+        .catch(() => null);
+
+    if (home.code === dest.code) {
+      load(home.code).then((d) => {
+        if (cancelled) return;
+        setPppHome(d);
+        setPppDest(d);
       });
+    } else {
+      Promise.all([load(home.code), load(dest.code)]).then(([h, d]) => {
+        if (cancelled) return;
+        setPppHome(h);
+        setPppDest(d);
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, [form.countryCode]);
+  }, [home.code, dest.code]);
 
-  // Fetch live PPP for the home country too — the conversion needs both factors.
+  // A step change is a page change: start the new step from its top.
   useEffect(() => {
-    let cancelled = false;
-    setHomePpp(null);
-    fetch(`/api/ppp?code=${form.homeCountryCode}`)
-      .then((r) => r.json())
-      .then((data: PppResult) => {
-        if (!cancelled) setHomePpp(data);
-      })
-      .catch(() => {
-        if (!cancelled) setHomePpp(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [form.homeCountryCode]);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [step]);
 
-  const country = findCountry(form.countryCode)!; // destination
-  const home = findCountry(form.homeCountryCode)!; // where you earn now
+  // Picking another topic while reading further down brings the new panel to
+  // the top instead of leaving the reader mid-scroll of a shorter/different one.
+  useEffect(() => {
+    if (!panelMounted.current) {
+      panelMounted.current = true;
+      return;
+    }
+    const el = exploreRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < -16) {
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    }
+  }, [panel]);
 
-  // The PPP factors (live when available, bundled fallback otherwise).
-  const homeFactor = homePpp?.factor ?? home.pppFallback;
-  const destFactor = ppp?.factor ?? country.pppFallback;
+  const homeFactor = pppHome?.factor ?? home.pppFallback;
+  const destFactor = pppDest?.factor ?? dest.pppFallback;
 
-  // Everything the user typed is in HOME currency. Convert salary, down payment and
-  // debts into DESTINATION-local money so the whole engine runs in one currency —
-  // the one you'd actually earn and spend after the move. PPP holds real buying power.
+  // Everything downstream is priced where you land: the salary, the savings and
+  // the debts are all converted at purchasing-power parity first.
   const destSalary = convertByPpp(form.annualSalary, homeFactor, destFactor);
   const destDownPayment = convertByPpp(form.downPayment, homeFactor, destFactor);
-  const destMonthlyDebts = convertByPpp(form.monthlyDebts, homeFactor, destFactor);
+  const destDebts = convertByPpp(form.monthlyDebts, homeFactor, destFactor);
+  const destSecondSalary = convertByPpp(form.secondAnnualSalary, homeFactor, destFactor);
+  const destCarPayment = convertByPpp(form.carPaymentEach, homeFactor, destFactor);
+  const destCarRunning = convertByPpp(form.carRunningEach, homeFactor, destFactor);
+
+  const reloc = useMemo(
+    () => compareRelocation(form.annualSalary, home, dest, homeFactor, destFactor),
+    [form.annualSalary, home, dest, homeFactor, destFactor]
+  );
 
   const result = useMemo(
     () =>
@@ -138,31 +122,57 @@ export default function Home() {
         age: form.age,
         downPayment: destDownPayment,
         annualRatePct: form.annualRatePct,
-        monthlyDebts: destMonthlyDebts,
+        monthlyDebts: destDebts,
         termOverrideYears: form.termOverrideYears ?? undefined,
       }),
-    [destSalary, destDownPayment, destMonthlyDebts, form.age, form.annualRatePct, form.termOverrideYears]
+    [destSalary, destDownPayment, destDebts, form.age, form.annualRatePct, form.termOverrideYears]
   );
 
-  // The relocation comparison (PPP + settling verdict), in both currencies.
-  const reloc = compareRelocation(form.annualSalary, home, country, homeFactor, destFactor);
+  const { score, grade } = useMemo(
+    () => affordabilityScore(result, dest, destSalary),
+    [result, dest, destSalary]
+  );
+  const level = levelFor(score);
 
-  // You can't meaningfully see results without the things that drive everything.
-  const ready = form.annualSalary > 0 && !!form.countryCode && !!form.homeCountryCode;
+  // You can't meaningfully see results without a salary to convert.
+  const ready = form.annualSalary > 0 && !!form.homeCountryCode && !!dest.code;
 
-  const goToResults = () => { if (ready) setStep(2); };
-  const goToExplore = () => { if (ready) setStep(3); };
+  const goToResults = () => {
+    if (ready) setStep(2);
+  };
+  const goToExplore = () => {
+    if (ready) setStep(3);
+  };
 
-  // One place that renders any L3 panel by id — used by both the Results step
-  // (score) and the Explore step (the grouped panels).
+  // A household edit arrives priced in the destination — store it back in home money.
+  function applyHouseholdPatch(patch: Partial<Record<string, number | boolean | string>>) {
+    const back = (v: number) => Math.round(convertByPpp(v, destFactor, homeFactor));
+    setForm((f) => {
+      const next: FormState = { ...f, ...(patch as Partial<FormState>) };
+      if (typeof patch.secondAnnualSalary === "number") next.secondAnnualSalary = back(patch.secondAnnualSalary);
+      if (typeof patch.carPaymentEach === "number") next.carPaymentEach = back(patch.carPaymentEach);
+      if (typeof patch.carRunningEach === "number") next.carRunningEach = back(patch.carRunningEach);
+      return next;
+    });
+  }
+
+  // One place that renders any panel by id — used by the Results step (score)
+  // and the Explore step (the topics).
   function renderPanel(id: string) {
     switch (id) {
       case "score":
-        return <ResultPanel result={result} country={country} annualSalary={destSalary} ppp={ppp} />;
+        return (
+          <ResultPanel
+            result={result}
+            country={dest}
+            annualSalary={destSalary}
+            ppp={pppDest}
+          />
+        );
       case "flow":
         return (
           <MoneyFlowPanel
-            country={country}
+            country={dest}
             result={result}
             annualRatePct={form.annualRatePct}
             downPayment={destDownPayment}
@@ -170,33 +180,35 @@ export default function Home() {
             insurancePct={form.insurancePct}
           />
         );
+      case "markets":
+        return <MarketsPanel home={home} dest={dest} />;
       case "live":
-        return <LiveDataPanel country={country} />;
+        return <LiveDataPanel country={dest} />;
       case "household":
         return (
           <HouseholdPanel
-            country={country}
+            country={dest}
             primaryAnnualSalary={destSalary}
             age={form.age}
             downPayment={destDownPayment}
             annualRatePct={form.annualRatePct}
-            monthlyDebts={destMonthlyDebts}
+            monthlyDebts={destDebts}
             termOverrideYears={form.termOverrideYears}
             incomeMode={form.incomeMode}
-            secondAnnualSalary={convertByPpp(form.secondAnnualSalary, homeFactor, destFactor)}
+            secondAnnualSalary={destSecondSalary}
             dependents={form.dependents}
             needsCar={form.needsCar}
             cars={form.cars}
-            carPaymentEach={convertByPpp(form.carPaymentEach, homeFactor, destFactor)}
-            carRunningEach={convertByPpp(form.carRunningEach, homeFactor, destFactor)}
-            onChange={(patch) => setForm((f) => ({ ...f, ...moneyBackToHome(patch, homeFactor, destFactor) }))}
+            carPaymentEach={destCarPayment}
+            carRunningEach={destCarRunning}
+            onChange={applyHouseholdPatch}
           />
         );
       case "rent-vs-own":
         return (
           <RentVsOwnPanel
             result={result}
-            country={country}
+            country={dest}
             annualSalary={destSalary}
             annualRatePct={form.annualRatePct}
             downPayment={destDownPayment}
@@ -214,28 +226,34 @@ export default function Home() {
       case "machine":
         return (
           <>
-            <div className="mb-6 rounded-2xl border border-black/10 bg-white/70 p-5">
-              <label className="block">
-                <span className="text-sm font-medium text-ink/90">
-                  Years before you sell — {holdingYears}
+            <div className="mb-5 rounded-2xl border border-ink/10 bg-sheet/85 p-5">
+              <label htmlFor="holding-years" className="block">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-[13px] font-medium text-ink sm:text-sm">
+                    Years before you sell
+                  </span>
+                  <span className="inline-flex h-6 min-w-[3.5rem] items-center justify-center rounded-md border border-ink/10 bg-white/80 px-2 font-mono text-[11px] font-medium tabular-nums text-ink">
+                    {holdingYears} yrs
+                  </span>
                 </span>
                 <input
+                  id="holding-years"
                   type="range"
                   min={2}
                   max={30}
                   value={holdingYears}
                   onChange={(e) => setHoldingYears(Number(e.target.value))}
-                  className="mt-2 w-full"
+                  className="mt-3 w-full"
                 />
-                <span className="mt-1 block text-[11px] text-ink/55">
-                  Assumed price growth ({form.appreciationPct}%/yr) is set in the form&apos;s cost
+                <span className="mt-2 block text-[11px] leading-relaxed text-ink/65">
+                  Price growth ({form.appreciationPct}%/yr) comes from the form&apos;s cost
                   assumptions.
                 </span>
               </label>
             </div>
             <MachinePanel
               result={result}
-              country={country}
+              country={dest}
               holdingYears={holdingYears}
               appreciationPct={form.appreciationPct}
             />
@@ -244,20 +262,18 @@ export default function Home() {
       case "bank":
         return (
           <BankEconomicsPanel
-            country={country}
+            country={dest}
             loan={result.maxLoan}
             loanRatePct={form.annualRatePct}
             termYears={result.mortgageTermYears}
           />
         );
       case "lifetime":
-        return (
-          <LifetimePanel currentAge={form.age} termYears={result.mortgageTermYears} />
-        );
+        return <LifetimePanel currentAge={form.age} termYears={result.mortgageTermYears} />;
       case "property":
         return (
           <HouseAnalysisPanel
-            country={country}
+            country={dest}
             annualSalary={destSalary}
             annualRatePct={form.annualRatePct}
             downPayment={destDownPayment}
@@ -269,337 +285,246 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-6 md:py-20">
-      <Reveal className="mb-7 md:mb-9" y={20}>
-      <header>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/70 shadow-sm">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          Relocation affordability
+    <main
+      className={`board mx-auto my-3 w-[calc(100%-1.5rem)] max-w-6xl rounded-[26px] bg-paper px-5 pt-5 sm:my-6 sm:rounded-[32px] sm:px-8 sm:pt-7 md:px-10 md:pt-8 ${
+        step === 1 ? "pb-32 lg:pb-12" : "pb-10 sm:pb-12"
+      }`}
+    >
+      {/* The table nameplate. */}
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-felt text-gold shadow-[0_6px_14px_-6px_rgba(11,42,33,0.9)]"
+          >
+            <HomeIcon size={17} />
+          </span>
+          <span className="font-display text-[1.1rem] font-semibold leading-none tracking-[-0.01em] text-ink">
+            The Housing Game
+          </span>
+        </div>
+        <span className="hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-ink/60 sm:flex">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gold" />
+          Live World Bank PPP · 28/36 lender math
         </span>
-        <h1 className="mt-4 text-4xl md:text-[3.25rem] font-semibold leading-[1.02] tracking-tight text-ink">
-          If I move there, can I still afford a home?
-        </h1>
-        <p className="mt-4 max-w-xl text-base md:text-lg text-ink/70 leading-relaxed">
-          Tell us what you earn and where you&apos;d move. We carry your pay across using{" "}
-          <span className="font-medium text-ink">purchasing power</span> — what the same life
-          actually costs there, not the exchange rate — and show whether{" "}
-          <span className="font-medium text-ink">settling down</span> is tighter or easier than at
-          home. Real numbers: live World Bank data and the actual lender math.
-        </p>
       </header>
-      </Reveal>
 
-      {/* L1 — the three steps. */}
-      <Stepper step={step} ready={ready} onGo={(s) => { if (s === 1 || ready) setStep(s); }} />
-
-      {/* STEP 1 — enter your details. Just the form, focused. */}
-      {step === 1 && (
-        <Reveal key="s1" className="[&>*]:!mt-0">
-          <section className="mx-auto max-w-2xl rounded-2xl border border-black/10 bg-white/70 p-5 sm:p-7">
-            <CalculatorForm state={form} onChange={setForm} />
-            <button
-              onClick={goToResults}
-              disabled={!ready}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-opacity disabled:opacity-40"
-            >
-              See my results →
-            </button>
-            {!ready && (
-              <p className="mt-2 text-center text-[11px] text-ink/50">
-                Enter your salary, your home country and where you&apos;re moving to continue.
-              </p>
-            )}
-          </section>
-          <HowThisWorks />
-        </Reveal>
+      {/* STEP 1 hero — the title card. Steps 2–3 collapse it to keep results high. */}
+      {step === 1 ? (
+        <section className="pb-1 pt-8 md:pt-12">
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-accent">
+            Relocation affordability · no sign-up · takes a minute
+          </p>
+          <h1 className="mt-4 max-w-[16ch] font-display text-[2.6rem] font-extrabold leading-[0.9] tracking-[-0.045em] text-ink sm:text-[3.5rem] lg:text-[4.25rem]">
+            If I move there, can I still <span className="text-accent">afford</span> a home?
+          </h1>
+          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-ink/75 sm:text-[17px]">
+            Tell the game what you earn where you live and where you&apos;re headed — or that
+            you&apos;re staying put. It converts your salary at{" "}
+            <span className="font-medium text-ink">live purchasing-power parity</span>, prices a home
+            and a rent where you land, and says whether settling down there is easier or tighter
+            than at home.
+          </p>
+        </section>
+      ) : (
+        <h1 className="sr-only">
+          If I move there, can I still afford a home? — {step === 2 ? "your results" : "explore the numbers"}
+        </h1>
       )}
 
-      {/* STEP 2 — your results: the score + the four headline numbers. */}
+      <GameStepper step={step} ready={ready} onGo={setStep} />
+
+      {/* STEP 1 — the form, with a running score card on the felt. */}
+      {step === 1 && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_336px] lg:items-start">
+          <section className="rounded-2xl border border-ink/10 bg-sheet/85 p-5 sm:p-7">
+            <CalculatorForm state={form} onChange={setForm} />
+          </section>
+
+          <LiveEstimate
+            country={dest}
+            result={result}
+            annualSalary={destSalary}
+            ready={ready}
+            onSeeResults={goToResults}
+            note={
+              staying
+                ? `Priced in ${home.currency}, where you already live.`
+                : `${formatMoney(form.annualSalary, home.currency)} at home feels like ${formatMoney(
+                    reloc.equivalentDestSalary,
+                    dest.currency
+                  )} in ${dest.name} — purchasing-power parity, not an exchange rate.`
+            }
+          />
+        </div>
+      )}
+
+      {/* STEP 2 — the verdict, then the four numbers and your tier. */}
       {step === 2 && (
-        <Reveal key="s2" className="[&>*]:!mt-0">
-          <FormSummary form={form} home={home} country={country} onEdit={() => setStep(1)} />
-          <div className="mt-5">
+        <div className="mt-5">
+          <FormSummary form={form} onEdit={() => setStep(1)} />
+          <div className="mt-4">
             <RelocationBanner
               home={home}
-              dest={country}
+              dest={dest}
               reloc={reloc}
               homeSalary={form.annualSalary}
-              homeLive={!!homePpp?.live}
-              destLive={!!ppp?.live}
+              homeLive={pppHome?.live ?? false}
+              destLive={pppDest?.live ?? false}
+              stay={staying}
             />
           </div>
-          <div className="mt-6">
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-ink/55">
-              The numbers, once you&apos;ve arrived
-            </h2>
-            {renderPanel("score")}
-          </div>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
-            <button
-              onClick={() => setStep(1)}
-              className="rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-medium text-ink/70 transition-colors hover:text-ink"
-            >
-              ← Edit details
-            </button>
-            <button
-              onClick={goToExplore}
-              className="flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-white shadow-sm"
-            >
-              Explore where the money goes →
-            </button>
-          </div>
-        </Reveal>
-      )}
 
-      {/* STEP 3 — explore: L2 accordion groups, each opening to its L3 panels. */}
-      {step === 3 && (
-        <Reveal key="s3" className="[&>*]:!mt-0">
-          <FormSummary form={form} home={home} country={country} onEdit={() => setStep(1)} />
-          <div className="mt-5 space-y-3">
-            {GROUPS.map((g) => {
-              const open = openGroup === g.id;
-              const activeInGroup = g.panels.some((p) => p.id === panel);
-              return (
-                <div key={g.id} className="overflow-hidden rounded-2xl border border-black/10 bg-white/70">
+          <h2 className="mt-9 font-display text-[1.7rem] font-semibold leading-none tracking-[-0.025em] text-ink sm:text-[2rem]">
+            {staying ? "The numbers, where you live" : "The numbers, once you've arrived"}
+          </h2>
+          <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-ink/70">
+            {staying
+              ? "Everything below is in your own currency, using the usual lender math."
+              : `Everything below is priced in ${dest.name}: your salary converted at PPP, and ${dest.name}'s typical mortgage rate, property tax and home prices.`}
+          </p>
+
+          <div className="mt-5">
+            <ResultPanel
+              result={result}
+              country={dest}
+              annualSalary={destSalary}
+              ppp={pppDest}
+              actions={
+                <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <button
-                    onClick={() => {
-                      setOpenGroup(open ? "" : g.id);
-                      if (!open) setPanel(g.panels[0].id);
-                    }}
-                    className="flex w-full items-center gap-3 px-5 py-4 text-left"
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="text-sm font-medium text-ink/70 underline decoration-ink/25 underline-offset-4 transition-colors hover:text-ink"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-semibold text-ink">{g.label}</span>
-                        {activeInGroup && !open && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                        )}
-                      </div>
-                      <div className="mt-0.5 text-xs text-ink/55">{g.blurb}</div>
-                    </div>
-                    <svg
-                      width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      strokeWidth="1.5"
-                      className={`shrink-0 text-ink/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-                    >
-                      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    ← Edit details
                   </button>
-
-                  <div
-                    className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                    style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+                  <button
+                    type="button"
+                    onClick={goToExplore}
+                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-sheet shadow-[0_16px_32px_-16px_rgba(190,58,43,0.95)] transition-all duration-200 ease-house hover:-translate-y-0.5 hover:bg-[#a93225]"
                   >
-                    <div className="overflow-hidden">
-                      <div className="border-t border-black/10 px-4 pb-5 pt-4 sm:px-5">
-                        {/* L3 — the panels inside this group, one at a time. */}
-                        {g.panels.length > 1 && (
-                          <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar">
-                            {g.panels.map((p) => {
-                              const on = p.id === panel;
-                              return (
-                                <button
-                                  key={p.id}
-                                  onClick={() => setPanel(p.id)}
-                                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                                    on ? "bg-ink text-white" : "border border-black/10 bg-white text-ink/65 hover:text-ink"
-                                  }`}
-                                >
-                                  {p.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {open && <div className="[&>*]:!mt-0">{renderPanel(panel)}</div>}
-                      </div>
-                    </div>
-                  </div>
+                    Explore where the money goes
+                    <span
+                      aria-hidden="true"
+                      className="transition-transform duration-200 group-hover:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </button>
                 </div>
-              );
-            })}
+              }
+            />
           </div>
-
-          <button
-            onClick={() => setStep(2)}
-            className="mt-6 rounded-xl border border-black/10 bg-white px-5 py-3 text-sm font-medium text-ink/70 transition-colors hover:text-ink"
-          >
-            ← Back to results
-          </button>
-        </Reveal>
+        </div>
       )}
 
-      <footer className="mt-16 border-t border-black/10 pt-6 text-xs leading-relaxed text-ink/55">
+      {/* STEP 3 — browse the topics through a sticky table of contents. */}
+      {step === 3 && (
+        <div className="mt-5">
+          <FormSummary form={form} onEdit={() => setStep(1)} />
+
+          <div className="mt-5 lg:hidden">
+            <ExploreChips active={panel} onPick={setPanel} />
+          </div>
+
+          <div
+            ref={exploreRef}
+            className="mt-5 grid scroll-mt-4 gap-6 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-start"
+          >
+            <ExploreSidebar active={panel} onPick={setPanel} onBack={() => setStep(2)} />
+
+            <div className="min-w-0">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={panel}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease }}
+                  className="[&>*]:!mt-0"
+                >
+                  {renderPanel(panel)}
+                </motion.div>
+              </AnimatePresence>
+
+              <PanelPager active={panel} onPick={setPanel} onBack={() => setStep(2)} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      <footer className="mt-14 border-t border-ink/10 pt-6 text-[11px] leading-relaxed text-ink/65">
         <p>
-          Method: your salary is carried across borders by{" "}
-          <span className="text-ink/70">purchasing power parity (PPP)</span> — holding real buying
-          power constant, not the market exchange rate. Affordability then uses the standard Fannie
-          Mae / CFPB <span className="text-ink/70">28/36 debt-to-income rule</span>, with the maximum
-          loan solved from the mortgage amortization formula. PPP conversion factors are fetched live
-          from the{" "}
+          Method: the standard Fannie Mae / CFPB{" "}
+          <span className="font-medium text-ink/80">28/36 debt-to-income rule</span>, with the maximum
+          loan solved from the mortgage amortization formula. Salaries are converted between
+          countries with purchasing-power parity factors from the{" "}
           <a
             href="https://data.worldbank.org/indicator/PA.NUS.PPP"
-            className="text-accent hover:underline"
+            className="font-medium text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
             target="_blank"
             rel="noreferrer"
           >
             World Bank
           </a>{" "}
-          (indicator PA.NUS.PPP). Typical home price-to-income ratios are indicative figures from
+          (indicator PA.NUS.PPP), and the market panel reads the same open API&apos;s jobs, growth
+          and price indicators. Typical home price-to-income ratios are indicative figures from
           Numbeo, 2025. This is an educational estimate, not financial advice or a loan offer.
         </p>
-        <p className="mt-4 text-ink/50">
+        <p className="mt-4 text-ink/60">
           Built by{" "}
           <a
             href="https://www.sinhaankur.com"
             target="_blank"
             rel="noreferrer"
-            className="text-accent hover:underline"
+            className="font-medium text-accent underline decoration-accent/30 underline-offset-2 transition-colors hover:decoration-accent"
           >
             sinhaankur
           </a>
           .
         </p>
       </footer>
-    </main>
-  );
-}
 
-// L1 — the three-step progress bar. Steps 2 & 3 are locked until the form is ready.
-function Stepper({
-  step,
-  ready,
-  onGo,
-}: {
-  step: Step;
-  ready: boolean;
-  onGo: (s: Step) => void;
-}) {
-  const steps: { n: Step; label: string }[] = [
-    { n: 1, label: "Your move" },
-    { n: 2, label: "The verdict" },
-    { n: 3, label: "Explore" },
-  ];
-  return (
-    <div className="mb-6 flex items-center gap-2 sm:gap-3">
-      {steps.map((s, i) => {
-        const done = step > s.n;
-        const current = step === s.n;
-        const locked = s.n > 1 && !ready;
-        return (
-          <div key={s.n} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => onGo(s.n)}
-              disabled={locked}
-              className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                current
-                  ? "border-accent bg-accent/10"
-                  : done
-                  ? "border-black/10 bg-white hover:bg-black/[0.03]"
-                  : "border-black/10 bg-white/50"
-              } ${locked ? "cursor-not-allowed opacity-50" : ""}`}
+      {/* Mobile HUD — the live card, always within thumb reach on step 1. */}
+      {step === 1 && (
+        <div className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
+          <div className="flex items-center gap-3 rounded-2xl bg-felt px-4 py-3 text-paper shadow-[0_20px_40px_-14px_rgba(4,20,15,0.95)] ring-1 ring-white/15">
+            <span
+              aria-hidden="true"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-gold font-display text-lg font-semibold tabular-nums text-gold"
             >
-              <span
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
-                  current || done ? "bg-accent text-white" : "bg-black/10 text-ink/50"
-                }`}
-              >
-                {done ? "✓" : s.n}
-              </span>
-              <span
-                className={`min-w-0 truncate text-xs font-medium sm:text-sm ${
-                  current ? "text-ink" : "text-ink/60"
-                }`}
-              >
-                {s.label}
-              </span>
-            </button>
-            {i < steps.length - 1 && <span className="hidden text-ink/25 sm:inline">→</span>}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// A one-line summary of the inputs, with an edit shortcut — shown on steps 2 & 3 so
-// the user always knows what the numbers are based on without going back. The salary
-// is shown in the HOME currency (that's what the user typed).
-function FormSummary({
-  form,
-  home,
-  country,
-  onEdit,
-}: {
-  form: FormState;
-  home: ReturnType<typeof findCountry>;
-  country: ReturnType<typeof findCountry>;
-  onEdit: () => void;
-}) {
-  if (!country || !home) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-black/10 bg-white/60 px-4 py-2.5 text-xs text-ink/70">
-      <span className="font-medium text-ink">{home.name}</span>
-      <span className="text-accent">→</span>
-      <span className="font-medium text-ink">{country.name}</span>
-      <span className="text-ink/30">·</span>
-      <span>
-        {home.symbol}
-        {form.annualSalary.toLocaleString("en-US")}/yr
-      </span>
-      <span className="text-ink/30">·</span>
-      <span>age {form.age}</span>
-      <span className="text-ink/30">·</span>
-      <span>{form.annualRatePct}% rate</span>
-      <button
-        onClick={onEdit}
-        className="ml-auto font-medium text-accent hover:underline"
-      >
-        Edit
-      </button>
-    </div>
-  );
-}
-
-// A plain-language "how this works" explainer, shown under the form so a first-time
-// visitor understands the three ideas before they even hit calculate.
-function HowThisWorks() {
-  const steps = [
-    {
-      n: "1",
-      title: "We carry your pay across by purchasing power",
-      body: "Not the exchange rate — PPP. A salary that feels comfortable in one country might barely stretch in another once rent, food and bills are priced in. We use the World Bank's live PPP factors so the number means the same thing everywhere.",
-    },
-    {
-      n: "2",
-      title: "We run the real lender math",
-      body: "The 28/36 rule banks actually use: your home payment can't top 28% of gross income, and all your debts together can't top 36%. From that ceiling we solve the biggest loan — and home — you'd qualify for there.",
-    },
-    {
-      n: "3",
-      title: "We tell you if settling down is tighter or easier",
-      body: "A typical home costs a different slice of a local life in every country. We compare that slice at home vs. your destination, so you can see whether owning there is within easier reach — or a harder climb than where you are now.",
-    },
-  ];
-  return (
-    <section className="mt-8 rounded-2xl border border-black/10 bg-white/60 p-5 sm:p-7">
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-ink/55">How this works</h2>
-      <div className="mt-4 grid gap-5 sm:grid-cols-3">
-        {steps.map((s) => (
-          <div key={s.n}>
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-accent/10 text-xs font-bold text-accent">
-              {s.n}
+              {score}
             </span>
-            <h3 className="mt-3 text-sm font-semibold text-ink">{s.title}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-ink/65">{s.body}</p>
+            <div className="min-w-0 flex-1">
+              <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-gold">
+                Level {level.level} · {level.word}
+              </div>
+              <div className="mt-0.5 truncate text-[12px] text-paper/80">
+                {ready
+                  ? `${formatMoney(result.maxHomePrice, dest.currency)} home · ${formatMoney(
+                      result.comfortableMonthlyRent,
+                      dest.currency
+                    )}/mo rent`
+                  : "Add a salary to deal the cards"}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={goToResults}
+              disabled={!ready}
+              aria-label={
+                ready
+                  ? `See my result: score ${score}, grade ${grade}`
+                  : "See my result — add a salary first"
+              }
+              className="shrink-0 rounded-full bg-gold px-4 py-2.5 text-[13px] font-semibold text-felt disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              See result →
+            </button>
           </div>
-        ))}
-      </div>
-      <p className="mt-5 border-t border-black/10 pt-4 text-[11px] leading-relaxed text-ink/50">
-        An educational estimate, not financial advice or a loan offer. PPP and the lender rule are
-        about <span className="text-ink/70">living there</span> — if you&apos;re buying purely as an
-        investment, your own rental yield and tax situation matter more than the affordability score.
-      </p>
-    </section>
+        </div>
+      )}
+    </main>
   );
 }

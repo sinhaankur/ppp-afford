@@ -99,7 +99,7 @@ export function MachinePanel({
       <div className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
         See the machine
       </div>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-ink">
+      <h2 className="mt-2 font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2rem]">
         Where your money actually goes
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/70">

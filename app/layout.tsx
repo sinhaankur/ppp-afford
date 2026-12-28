@@ -1,26 +1,41 @@
-import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Avenir Next is a licensed system face, so the stack (see tailwind.config.ts)
+// asks for it first and only ships a webfont for the devices that lack it:
+// Figtree is the closest free match, same geometric-humanist skeleton, flat
+// terminals, single-storey g.
+const avenirFallback = Figtree({
+  subsets: ["latin"],
+  variable: "--font-avenir-fallback",
+  display: "swap",
+});
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Moving abroad? — PPP relocation affordability calculator",
+  title: "If I move there, can I still afford a home? — The Housing Game",
   description:
-    "Thinking of moving to another country? Enter what you earn and where you'd go. We carry your salary across by purchasing power (PPP), run the real 28/36 lender math, and tell you whether settling down there is tighter or easier than at home.",
+    "Put in what you earn and where you're headed. The game converts your salary at live World Bank purchasing-power parity, prices a home and a rent where you land, and tells you whether settling down there is easier or tighter than at home.",
   openGraph: {
     title: "If I move there, can I still afford a home?",
     description:
-      "Your salary + a destination → the home you could buy, PPP-adjusted, with a plain verdict on whether settling down is tighter or easier than home. Live World Bank data.",
+      "Your salary, converted at purchasing-power parity. A home you could actually buy, a rent you could actually afford, and every dollar's destination — live World Bank data, real lender math.",
     type: "website",
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#123B2F",
+  colorScheme: "light",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
-      <body className="font-sans bg-wash min-h-screen antialiased">{children}</body>
+    <html lang="en" className={`${avenirFallback.variable} ${mono.variable} bg-felt`}>
+      <body className="table-felt min-h-screen bg-felt font-sans text-ink antialiased">
+        {children}
+      </body>
     </html>
   );
 }

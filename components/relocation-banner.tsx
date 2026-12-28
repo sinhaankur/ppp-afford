@@ -7,12 +7,12 @@ import { formatMoney, formatIntlDollars } from "@/lib/format";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-// The verdict's visual tone. Terracotta accent for the heading throughout (house
-// accent); the chip colour carries the easier / similar / tighter signal.
+// The chip colour carries the easier / tighter signal; the heading stays in the
+// house accent throughout.
 const CHIP: Record<RelocationResult["verdict"], { label: string; cls: string }> = {
-  easier: { label: "Easier", cls: "bg-[#2a9d6f] text-white" },
-  similar: { label: "About the same", cls: "bg-ink/70 text-white" },
-  tighter: { label: "Tighter", cls: "bg-accent text-white" },
+  easier: { label: "Easier", cls: "bg-felt text-paper" },
+  similar: { label: "About the same", cls: "bg-ink/70 text-paper" },
+  tighter: { label: "Tighter", cls: "bg-accent text-sheet" },
 };
 
 /**
@@ -27,6 +27,7 @@ export function RelocationBanner({
   homeSalary,
   homeLive,
   destLive,
+  stay = false,
 }: {
   home: Country;
   dest: Country;
@@ -34,14 +35,57 @@ export function RelocationBanner({
   homeSalary: number;
   homeLive: boolean;
   destLive: boolean;
+  /** True when the reader is buying where they already live. */
+  stay?: boolean;
 }) {
-  // Same country selected on both sides — nothing to compare, say so plainly.
-  if (reloc.sameCountry) {
+  // Buying where you are: nothing to compare, so show the one number that matters.
+  if (stay || reloc.sameCountry) {
     return (
-      <div className="rounded-2xl border border-black/10 bg-white/70 p-5 text-sm text-ink/70">
-        Pick a different destination under <span className="font-medium text-ink">Moving to</span>{" "}
-        to see how your money travels. Right now you&apos;re comparing {home.name} with itself.
-      </div>
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease }}
+        className="overflow-hidden rounded-2xl border border-ink/10 bg-sheet/85"
+      >
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-ink/10 bg-felt px-5 py-3 text-paper">
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
+            Buying where you live
+          </span>
+          <span className="text-sm font-medium">{home.name}</span>
+        </div>
+        <div className="grid gap-5 p-5 sm:grid-cols-2">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/55">
+              Years of salary per typical home
+            </div>
+            <div className="mt-1 font-display text-[1.9rem] font-semibold leading-none tabular-nums text-ink">
+              {reloc.homePriceToIncome.toFixed(1)}×
+            </div>
+            <div className="mt-2 text-xs leading-relaxed text-ink/65">
+              A typical home costs about {reloc.homePriceToIncome.toFixed(1)} years of the average
+              local salary. That ratio is the squeeze you&apos;re already living inside.
+            </div>
+          </div>
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/55">
+              Your salary in international dollars
+            </div>
+            <div className="mt-1 font-display text-[1.9rem] font-semibold leading-none tabular-nums text-ink">
+              {formatIntlDollars(reloc.intlDollars)}
+            </div>
+            <div className="mt-2 text-xs leading-relaxed text-ink/65">
+              {formatMoney(homeSalary, home.currency)} at purchasing-power parity — the yardstick
+              every other country gets measured against on the next page.
+            </div>
+          </div>
+        </div>
+        {!homeLive && (
+          <div className="border-t border-ink/10 px-5 py-3 text-[11px] text-ink/55">
+            Using the bundled World Bank figure for {home.name} (the live feed had no current
+            value).
+          </div>
+        )}
+      </motion.div>
     );
   }
 
@@ -53,46 +97,46 @@ export function RelocationBanner({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease }}
-      className="overflow-hidden rounded-2xl border border-black/10 bg-white/70"
+      className="overflow-hidden rounded-2xl border border-ink/10 bg-sheet/85"
     >
       {/* Journey line */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-black/10 px-5 py-3 text-sm">
-        <span className="font-medium text-ink">{home.name}</span>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-ink/10 bg-felt px-5 py-3 text-paper">
+        <span className="text-sm font-medium">{home.name}</span>
         <ArrowIcon />
-        <span className="font-medium text-ink">{dest.name}</span>
+        <span className="text-sm font-medium">{dest.name}</span>
         <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold ${chip.cls}`}>
           {chip.label}
         </span>
       </div>
 
-      <div className="grid gap-5 p-5 sm:grid-cols-2">
+      <div className="grid gap-6 p-5 sm:grid-cols-2">
         {/* PPP: equivalent salary */}
         <div>
-          <div className="text-xs uppercase tracking-wider text-ink/55">
+          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/55">
             Your salary, felt in {dest.name}
           </div>
-          <div className="mt-1 text-2xl font-semibold text-ink tabular-nums">
+          <div className="mt-1 font-display text-[1.9rem] font-semibold leading-none tabular-nums text-ink">
             {formatMoney(reloc.equivalentDestSalary, dest.currency)}
           </div>
-          <div className="mt-1 text-xs leading-relaxed text-ink/55">
-            Your {formatMoney(homeSalary, home.currency)} has the same real buying power as{" "}
-            {formatIntlDollars(reloc.intlDollars)} of goods. This is PPP, not an exchange rate — it&apos;s
-            what the same basket actually costs there.
+          <div className="mt-2 text-xs leading-relaxed text-ink/65">
+            {formatMoney(homeSalary, home.currency)} buys the same life as{" "}
+            {formatIntlDollars(reloc.intlDollars)} of goods. This is purchasing-power parity, not
+            an exchange rate.
           </div>
         </div>
 
         {/* Settling: price-to-income squeeze */}
         <div>
-          <div className="text-xs uppercase tracking-wider text-ink/55">
+          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink/55">
             Years of salary per typical home
           </div>
-          <div className="mt-1 flex items-baseline gap-2 text-2xl font-semibold text-ink tabular-nums">
+          <div className="mt-1 flex items-baseline gap-2 font-display text-[1.9rem] font-semibold leading-none tabular-nums text-ink">
             {reloc.destPriceToIncome.toFixed(1)}×
-            <span className="text-sm font-normal text-ink/55">
+            <span className="font-sans text-[13px] font-normal text-ink/55">
               vs {reloc.homePriceToIncome.toFixed(1)}× at home
             </span>
           </div>
-          <div className="mt-1 text-xs leading-relaxed text-ink/55">
+          <div className="mt-2 text-xs leading-relaxed text-ink/65">
             {reloc.verdict === "similar"
               ? "A typical home costs about the same slice of a local life in each place."
               : `A typical home there costs ${squeeze}% ${
@@ -102,12 +146,12 @@ export function RelocationBanner({
         </div>
       </div>
 
-      <div className="border-t border-black/10 bg-white/40 px-5 py-3 text-sm text-ink/85">
+      <div className="border-t border-ink/10 bg-paper/60 px-5 py-3 text-sm text-ink/85">
         {verdictHeadline(reloc.verdict, dest.name)}
       </div>
 
       {(!homeLive || !destLive) && (
-        <div className="px-5 pb-3 text-[11px] text-ink/50">
+        <div className="px-5 py-3 text-[11px] text-ink/55">
           Using bundled World Bank figures for{" "}
           {[!homeLive && home.name, !destLive && dest.name].filter(Boolean).join(" and ")} (the live
           feed had no current value).
@@ -126,7 +170,8 @@ function ArrowIcon() {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.6"
-      className="text-accent"
+      aria-hidden="true"
+      className="text-gold"
     >
       <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>

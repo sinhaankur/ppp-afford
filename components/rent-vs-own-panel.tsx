@@ -213,7 +213,7 @@ export function RentVsOwnPanel({
           <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent">
             Now vs. later
           </div>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
+          <h2 className="mt-1.5 font-display text-[1.75rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[2rem]">
             What you pay now vs. what you&apos;d pay owning
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/70">

@@ -1,5 +1,17 @@
 import type { Config } from "tailwindcss";
 
+// "Avenir Next" is only installed on Apple systems, so it leads the stack and
+// Figtree (loaded in app/layout.tsx as --font-avenir-fallback) stands in for
+// everyone else. Avenir and Helvetica Neue cover older macOS.
+const avenirNext = [
+  '"Avenir Next"',
+  "Avenir",
+  "var(--font-avenir-fallback)",
+  '"Helvetica Neue"',
+  "system-ui",
+  "sans-serif",
+];
+
 const config: Config = {
   content: [
     "./app/**/*.{ts,tsx}",
@@ -8,22 +20,27 @@ const config: Config = {
   theme: {
     extend: {
       screens: {
-        // small-phone breakpoint, so 3-up number rows can collapse to 1-up
-        // on the narrowest screens without cramping long currency figures.
+        // small-phone breakpoint, so number rows can collapse on the narrowest screens.
         xs: "420px",
       },
       colors: {
-        // Bright editorial palette (warm paper + charcoal + brick-red), from the
-        // reference infographics. `ink` = text/dark, `paper` = warm page ground.
-        ink: "#2b2b2b",
-        paper: "#ecebe4",
-        accent: "#c0392b", // brick red — the one punch colour
-        muted: "#6f6d66",
-        rail: "#c7c6c2", // grey neutral bars / dividers
-        blush: "#e8b9bc", // soft fill
+        // Board-game palette: paper sheet on a bottle-green felt table, charcoal-green
+        // ink, brick red for "the house", gold for everything you earn.
+        ink: "#1F2B24",
+        paper: "#F2E9D8", // the board (page sheet)
+        sheet: "#FBF6EA", // cards lying on the board
+        accent: "#BE3A2B", // brick red — the one punch colour
+        gold: "#D7A03A",
+        "gold-deep": "#86621A", // gold that passes contrast on paper
+        felt: "#123B2F", // the table
+        "felt-deep": "#0B2A21",
+        muted: "#6E6B60",
+        rail: "#CDC5B3", // neutral bars / dividers
+        blush: "#E7C3B8", // soft fill
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: avenirNext,
+        display: avenirNext,
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       transitionTimingFunction: {
