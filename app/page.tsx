@@ -9,12 +9,34 @@ import { HouseAnalysisPanel } from "@/components/house-analysis-panel";
 import { HouseholdPanel } from "@/components/household-panel";
 import { computeAffordability } from "@/lib/affordability";
 import { findCountry } from "@/lib/countries";
-import { PppResult } from "@/lib/ppp";
+import { PppResult, convertByPpp } from "@/lib/ppp";
+import { compareRelocation } from "@/lib/relocation";
+import { RelocationBanner } from "@/components/relocation-banner";
 import { Reveal } from "@/components/reveal";
 import { LiveDataPanel } from "@/components/live-data-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
 import { BankEconomicsPanel } from "@/components/bank-economics-panel";
 import { LifetimePanel } from "@/components/lifetime-panel";
+
+// The household panel shows and edits money in DESTINATION currency, but the form
+// stores everything in HOME currency. This converts the money fields in a patch
+// back to home currency before they're stored, so nothing drifts.
+const DEST_MONEY_FIELDS: (keyof FormState)[] = ["secondAnnualSalary", "carPaymentEach", "carRunningEach"];
+function moneyBackToHome(
+  patch: Partial<FormState>,
+  homeFactor: number,
+  destFactor: number
+): Partial<FormState> {
+  if (destFactor <= 0) return patch;
+  const out: Partial<FormState> = { ...patch };
+  for (const k of DEST_MONEY_FIELDS) {
+    if (typeof out[k] === "number") {
+      // dest → intl$ → home
+      (out as Record<string, number>)[k] = convertByPpp(out[k] as number, destFactor, homeFactor);
+    }
+  }
+  return out;
+}
 
 // L2 groups → L3 panels. The deeper "Explore" step is organised into three accordion
 // groups; each opens to reveal its panels, shown one at a time.
@@ -52,7 +74,8 @@ type Step = 1 | 2 | 3;
 
 export default function Home() {
   const [form, setForm] = useState<FormState>(defaultForm);
-  const [ppp, setPpp] = useState<PppResult | null>(null);
+  const [ppp, setPpp] = useState<PppResult | null>(null); // destination
+  const [homePpp, setHomePpp] = useState<PppResult | null>(null); // where you earn now
   const [holdingYears, setHoldingYears] = useState(7);
   const [step, setStep] = useState<Step>(1);
   // Step 3 starts with all groups collapsed — the user picks what to explore (the
@@ -60,7 +83,7 @@ export default function Home() {
   const [openGroup, setOpenGroup] = useState<string>("");
   const [panel, setPanel] = useState("flow");
 
-  // Fetch live PPP whenever the country changes.
+  // Fetch live PPP whenever the destination changes.
   useEffect(() => {
     let cancelled = false;
     setPpp(null);
@@ -77,23 +100,55 @@ export default function Home() {
     };
   }, [form.countryCode]);
 
-  const country = findCountry(form.countryCode)!;
+  // Fetch live PPP for the home country too — the conversion needs both factors.
+  useEffect(() => {
+    let cancelled = false;
+    setHomePpp(null);
+    fetch(`/api/ppp?code=${form.homeCountryCode}`)
+      .then((r) => r.json())
+      .then((data: PppResult) => {
+        if (!cancelled) setHomePpp(data);
+      })
+      .catch(() => {
+        if (!cancelled) setHomePpp(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.homeCountryCode]);
+
+  const country = findCountry(form.countryCode)!; // destination
+  const home = findCountry(form.homeCountryCode)!; // where you earn now
+
+  // The PPP factors (live when available, bundled fallback otherwise).
+  const homeFactor = homePpp?.factor ?? home.pppFallback;
+  const destFactor = ppp?.factor ?? country.pppFallback;
+
+  // Everything the user typed is in HOME currency. Convert salary, down payment and
+  // debts into DESTINATION-local money so the whole engine runs in one currency —
+  // the one you'd actually earn and spend after the move. PPP holds real buying power.
+  const destSalary = convertByPpp(form.annualSalary, homeFactor, destFactor);
+  const destDownPayment = convertByPpp(form.downPayment, homeFactor, destFactor);
+  const destMonthlyDebts = convertByPpp(form.monthlyDebts, homeFactor, destFactor);
 
   const result = useMemo(
     () =>
       computeAffordability({
-        annualSalary: form.annualSalary,
+        annualSalary: destSalary,
         age: form.age,
-        downPayment: form.downPayment,
+        downPayment: destDownPayment,
         annualRatePct: form.annualRatePct,
-        monthlyDebts: form.monthlyDebts,
+        monthlyDebts: destMonthlyDebts,
         termOverrideYears: form.termOverrideYears ?? undefined,
       }),
-    [form]
+    [destSalary, destDownPayment, destMonthlyDebts, form.age, form.annualRatePct, form.termOverrideYears]
   );
 
-  // You can't meaningfully see results without the two things that drive everything.
-  const ready = form.annualSalary > 0 && !!form.countryCode;
+  // The relocation comparison (PPP + settling verdict), in both currencies.
+  const reloc = compareRelocation(form.annualSalary, home, country, homeFactor, destFactor);
+
+  // You can't meaningfully see results without the things that drive everything.
+  const ready = form.annualSalary > 0 && !!form.countryCode && !!form.homeCountryCode;
 
   const goToResults = () => { if (ready) setStep(2); };
   const goToExplore = () => { if (ready) setStep(3); };
@@ -103,14 +158,14 @@ export default function Home() {
   function renderPanel(id: string) {
     switch (id) {
       case "score":
-        return <ResultPanel result={result} country={country} annualSalary={form.annualSalary} ppp={ppp} />;
+        return <ResultPanel result={result} country={country} annualSalary={destSalary} ppp={ppp} />;
       case "flow":
         return (
           <MoneyFlowPanel
             country={country}
             result={result}
             annualRatePct={form.annualRatePct}
-            downPayment={form.downPayment}
+            downPayment={destDownPayment}
             propertyTaxPct={form.propertyTaxPct}
             insurancePct={form.insurancePct}
           />
@@ -121,20 +176,20 @@ export default function Home() {
         return (
           <HouseholdPanel
             country={country}
-            primaryAnnualSalary={form.annualSalary}
+            primaryAnnualSalary={destSalary}
             age={form.age}
-            downPayment={form.downPayment}
+            downPayment={destDownPayment}
             annualRatePct={form.annualRatePct}
-            monthlyDebts={form.monthlyDebts}
+            monthlyDebts={destMonthlyDebts}
             termOverrideYears={form.termOverrideYears}
             incomeMode={form.incomeMode}
-            secondAnnualSalary={form.secondAnnualSalary}
+            secondAnnualSalary={convertByPpp(form.secondAnnualSalary, homeFactor, destFactor)}
             dependents={form.dependents}
             needsCar={form.needsCar}
             cars={form.cars}
-            carPaymentEach={form.carPaymentEach}
-            carRunningEach={form.carRunningEach}
-            onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            carPaymentEach={convertByPpp(form.carPaymentEach, homeFactor, destFactor)}
+            carRunningEach={convertByPpp(form.carRunningEach, homeFactor, destFactor)}
+            onChange={(patch) => setForm((f) => ({ ...f, ...moneyBackToHome(patch, homeFactor, destFactor) }))}
           />
         );
       case "rent-vs-own":
@@ -142,9 +197,9 @@ export default function Home() {
           <RentVsOwnPanel
             result={result}
             country={country}
-            annualSalary={form.annualSalary}
+            annualSalary={destSalary}
             annualRatePct={form.annualRatePct}
-            downPayment={form.downPayment}
+            downPayment={destDownPayment}
             costs={{
               propertyTaxPct: form.propertyTaxPct,
               insurancePct: form.insurancePct,
@@ -203,9 +258,9 @@ export default function Home() {
         return (
           <HouseAnalysisPanel
             country={country}
-            annualSalary={form.annualSalary}
+            annualSalary={destSalary}
             annualRatePct={form.annualRatePct}
-            downPayment={form.downPayment}
+            downPayment={destDownPayment}
           />
         );
       default:
@@ -219,16 +274,17 @@ export default function Home() {
       <header>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-ink/70 shadow-sm">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          The housing game
+          Relocation affordability
         </span>
         <h1 className="mt-4 text-4xl md:text-[3.25rem] font-semibold leading-[1.02] tracking-tight text-ink">
-          Can I afford to live there?
+          If I move there, can I still afford a home?
         </h1>
         <p className="mt-4 max-w-xl text-base md:text-lg text-ink/70 leading-relaxed">
-          Your salary and a country in — your{" "}
-          <span className="font-medium text-ink">affordability score</span>, home tier and{" "}
-          <span className="font-medium text-ink">world rank</span> out, then where the money really
-          goes. Real numbers: live World Bank data and the actual lender math.
+          Tell us what you earn and where you&apos;d move. We carry your pay across using{" "}
+          <span className="font-medium text-ink">purchasing power</span> — what the same life
+          actually costs there, not the exchange rate — and show whether{" "}
+          <span className="font-medium text-ink">settling down</span> is tighter or easier than at
+          home. Real numbers: live World Bank data and the actual lender math.
         </p>
       </header>
       </Reveal>
@@ -250,18 +306,34 @@ export default function Home() {
             </button>
             {!ready && (
               <p className="mt-2 text-center text-[11px] text-ink/50">
-                Enter a salary and country to continue.
+                Enter your salary, your home country and where you&apos;re moving to continue.
               </p>
             )}
           </section>
+          <HowThisWorks />
         </Reveal>
       )}
 
       {/* STEP 2 — your results: the score + the four headline numbers. */}
       {step === 2 && (
         <Reveal key="s2" className="[&>*]:!mt-0">
-          <FormSummary form={form} country={country} onEdit={() => setStep(1)} />
-          <div className="mt-5">{renderPanel("score")}</div>
+          <FormSummary form={form} home={home} country={country} onEdit={() => setStep(1)} />
+          <div className="mt-5">
+            <RelocationBanner
+              home={home}
+              dest={country}
+              reloc={reloc}
+              homeSalary={form.annualSalary}
+              homeLive={!!homePpp?.live}
+              destLive={!!ppp?.live}
+            />
+          </div>
+          <div className="mt-6">
+            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wider text-ink/55">
+              The numbers, once you&apos;ve arrived
+            </h2>
+            {renderPanel("score")}
+          </div>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-between">
             <button
               onClick={() => setStep(1)}
@@ -282,7 +354,7 @@ export default function Home() {
       {/* STEP 3 — explore: L2 accordion groups, each opening to its L3 panels. */}
       {step === 3 && (
         <Reveal key="s3" className="[&>*]:!mt-0">
-          <FormSummary form={form} country={country} onEdit={() => setStep(1)} />
+          <FormSummary form={form} home={home} country={country} onEdit={() => setStep(1)} />
           <div className="mt-5 space-y-3">
             {GROUPS.map((g) => {
               const open = openGroup === g.id;
@@ -359,10 +431,12 @@ export default function Home() {
 
       <footer className="mt-16 border-t border-black/10 pt-6 text-xs leading-relaxed text-ink/55">
         <p>
-          Method: the standard Fannie Mae / CFPB{" "}
-          <span className="text-ink/70">28/36 debt-to-income rule</span>, with the maximum loan
-          solved from the mortgage amortization formula. PPP conversion factors are fetched live from
-          the{" "}
+          Method: your salary is carried across borders by{" "}
+          <span className="text-ink/70">purchasing power parity (PPP)</span> — holding real buying
+          power constant, not the market exchange rate. Affordability then uses the standard Fannie
+          Mae / CFPB <span className="text-ink/70">28/36 debt-to-income rule</span>, with the maximum
+          loan solved from the mortgage amortization formula. PPP conversion factors are fetched live
+          from the{" "}
           <a
             href="https://data.worldbank.org/indicator/PA.NUS.PPP"
             className="text-accent hover:underline"
@@ -402,8 +476,8 @@ function Stepper({
   onGo: (s: Step) => void;
 }) {
   const steps: { n: Step; label: string }[] = [
-    { n: 1, label: "Your details" },
-    { n: 2, label: "Your results" },
+    { n: 1, label: "Your move" },
+    { n: 2, label: "The verdict" },
     { n: 3, label: "Explore" },
   ];
   return (
@@ -449,23 +523,28 @@ function Stepper({
 }
 
 // A one-line summary of the inputs, with an edit shortcut — shown on steps 2 & 3 so
-// the user always knows what the numbers are based on without going back.
+// the user always knows what the numbers are based on without going back. The salary
+// is shown in the HOME currency (that's what the user typed).
 function FormSummary({
   form,
+  home,
   country,
   onEdit,
 }: {
   form: FormState;
+  home: ReturnType<typeof findCountry>;
   country: ReturnType<typeof findCountry>;
   onEdit: () => void;
 }) {
-  if (!country) return null;
+  if (!country || !home) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-black/10 bg-white/60 px-4 py-2.5 text-xs text-ink/70">
+      <span className="font-medium text-ink">{home.name}</span>
+      <span className="text-accent">→</span>
       <span className="font-medium text-ink">{country.name}</span>
       <span className="text-ink/30">·</span>
       <span>
-        {country.symbol}
+        {home.symbol}
         {form.annualSalary.toLocaleString("en-US")}/yr
       </span>
       <span className="text-ink/30">·</span>
@@ -479,5 +558,48 @@ function FormSummary({
         Edit
       </button>
     </div>
+  );
+}
+
+// A plain-language "how this works" explainer, shown under the form so a first-time
+// visitor understands the three ideas before they even hit calculate.
+function HowThisWorks() {
+  const steps = [
+    {
+      n: "1",
+      title: "We carry your pay across by purchasing power",
+      body: "Not the exchange rate — PPP. A salary that feels comfortable in one country might barely stretch in another once rent, food and bills are priced in. We use the World Bank's live PPP factors so the number means the same thing everywhere.",
+    },
+    {
+      n: "2",
+      title: "We run the real lender math",
+      body: "The 28/36 rule banks actually use: your home payment can't top 28% of gross income, and all your debts together can't top 36%. From that ceiling we solve the biggest loan — and home — you'd qualify for there.",
+    },
+    {
+      n: "3",
+      title: "We tell you if settling down is tighter or easier",
+      body: "A typical home costs a different slice of a local life in every country. We compare that slice at home vs. your destination, so you can see whether owning there is within easier reach — or a harder climb than where you are now.",
+    },
+  ];
+  return (
+    <section className="mt-8 rounded-2xl border border-black/10 bg-white/60 p-5 sm:p-7">
+      <h2 className="text-sm font-semibold uppercase tracking-wider text-ink/55">How this works</h2>
+      <div className="mt-4 grid gap-5 sm:grid-cols-3">
+        {steps.map((s) => (
+          <div key={s.n}>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-accent/10 text-xs font-bold text-accent">
+              {s.n}
+            </span>
+            <h3 className="mt-3 text-sm font-semibold text-ink">{s.title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-ink/65">{s.body}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-5 border-t border-black/10 pt-4 text-[11px] leading-relaxed text-ink/50">
+        An educational estimate, not financial advice or a loan offer. PPP and the lender rule are
+        about <span className="text-ink/70">living there</span> — if you&apos;re buying purely as an
+        investment, your own rental yield and tax situation matter more than the affordability score.
+      </p>
+    </section>
   );
 }

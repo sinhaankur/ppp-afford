@@ -6,13 +6,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Can I afford to live there? — PPP housing & rent calculator",
+  title: "Moving abroad? — PPP relocation affordability calculator",
   description:
-    "Enter your salary and country. See the home you could buy and the rent you could comfortably afford — adjusted for purchasing power (PPP) so the numbers mean the same everywhere.",
+    "Thinking of moving to another country? Enter what you earn and where you'd go. We carry your salary across by purchasing power (PPP), run the real 28/36 lender math, and tell you whether settling down there is tighter or easier than at home.",
   openGraph: {
-    title: "Can I afford to live there?",
+    title: "If I move there, can I still afford a home?",
     description:
-      "Salary + country → affordable home and comfortable rent, PPP-adjusted. Live World Bank data.",
+      "Your salary + a destination → the home you could buy, PPP-adjusted, with a plain verdict on whether settling down is tighter or easier than home. Live World Bank data.",
     type: "website",
   },
 };

@@ -9,6 +9,9 @@ import { HomeIcon, CoinsIcon, ScalesIcon, ShieldIcon, WrenchIcon, BuildingIcon, 
 const ease = [0.16, 1, 0.3, 1] as const;
 
 export interface FormState {
+  // Where you live now — the salary below is in THIS country's currency.
+  homeCountryCode: string;
+  // Where you're thinking of moving — drives all the affordability math.
   countryCode: string;
   annualSalary: number;
   age: number;
@@ -37,8 +40,9 @@ export interface FormState {
 
 export function defaultForm(): FormState {
   return {
-    // Defaults to Canada — the app's primary audience. CAD figures throughout.
-    countryCode: "CA",
+    // A relatable default journey: earning in Canada, considering a move to Portugal.
+    homeCountryCode: "CA",
+    countryCode: "PT",
     annualSalary: 90000,
     age: 30,
     downPayment: 60000,
@@ -309,12 +313,13 @@ export function CalculatorForm({
   state: FormState;
   onChange: (next: FormState) => void;
 }) {
-  const country = findCountry(state.countryCode) as Country;
+  const country = findCountry(state.countryCode) as Country; // destination
+  const homeCountry = findCountry(state.homeCountryCode) as Country; // where you earn now
   const [showCosts, setShowCosts] = useState(false);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     const next = { ...state, [key]: value };
-    // When the country changes, pre-fill its typical mortgage rate.
+    // When the destination changes, pre-fill its typical mortgage rate.
     if (key === "countryCode") {
       const c = findCountry(value as string);
       if (c) next.annualRatePct = c.avgMortgageRate;
@@ -323,13 +328,15 @@ export function CalculatorForm({
   }
 
   // A "typical local home" for this country + salary — anchors the down-payment %.
+  // Both salary and down payment are entered in the HOME currency, so this stays
+  // internally consistent as a rough % anchor.
   const typicalHome = Math.max(1, country.priceToIncome * state.annualSalary);
   const downPct = Math.round((state.downPayment / typicalHome) * 100);
 
-  // Salary presets, PPP-ish sensible rungs in local currency.
+  // Salary presets, sensible rungs in the home currency.
   const salaryStep = state.annualSalary >= 1_000_000 ? 500_000 : 30_000;
   const salaryPresets = [1, 2, 3, 5].map((m) => ({
-    label: formatMoney(salaryStep * m, country.currency),
+    label: formatMoney(salaryStep * m, homeCountry.currency),
     value: salaryStep * m,
   }));
 
@@ -344,22 +351,26 @@ export function CalculatorForm({
       <div className="flex items-center gap-2 border-b border-black/10 pb-3">
         <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">1</span>
         <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink/60">
-          Tell us about you
+          Your move
         </span>
       </div>
 
-      <Field label="Country" hint="where you'd live">
-        <CountryPicker value={state.countryCode} onChange={(code) => set("countryCode", code)} />
+      <Field label="I earn in" hint="where you live now">
+        <CountryPicker value={state.homeCountryCode} onChange={(code) => set("homeCountryCode", code)} />
       </Field>
 
-      <Field label="Gross annual salary" hint={country.currency}>
+      <Field label="Gross annual salary" hint={`${homeCountry.currency} / year`}>
         <MoneyInput
           value={state.annualSalary}
-          symbol={country.symbol}
+          symbol={homeCountry.symbol}
           onChange={(n) => set("annualSalary", n)}
           placeholder="e.g. 90,000"
         />
         <Chips options={salaryPresets} value={state.annualSalary} onPick={(v) => set("annualSalary", v)} />
+      </Field>
+
+      <Field label="Moving to" hint="the country you're weighing up">
+        <CountryPicker value={state.countryCode} onChange={(code) => set("countryCode", code)} />
       </Field>
 
       <Field label={`Age — ${state.age}`} hint="sets your loan length">
@@ -402,18 +413,18 @@ export function CalculatorForm({
         </span>
       </Field>
 
-      <Field label="Savings for a down payment" hint={country.currency}>
+      <Field label="Savings for a down payment" hint={`${homeCountry.currency} you'd bring`}>
         <MoneyInput
           value={state.downPayment}
-          symbol={country.symbol}
+          symbol={homeCountry.symbol}
           onChange={(n) => set("downPayment", n)}
           placeholder="e.g. 50,000"
         />
         <Chips options={downPresets} value={state.downPayment} onPick={(v) => set("downPayment", v)} />
         <span className="mt-2 block text-[11px] text-ink/55">
           That&apos;s{" "}
-          <span className={downPct >= 20 ? "text-accent" : "text-ink/80"}>≈ {downPct}%</span> of a{" "}
-          {formatMoney(typicalHome, country.currency)} typical local home.{" "}
+          <span className={downPct >= 20 ? "text-accent" : "text-ink/80"}>≈ {downPct}%</span> of a
+          typical local home.{" "}
           {downPct < 20 && <span className="text-ink/55">Under 20% usually means mortgage insurance.</span>}
         </span>
       </Field>
@@ -430,10 +441,10 @@ export function CalculatorForm({
         />
       </Field>
 
-      <Field label="Monthly debts" hint={country.currency}>
+      <Field label="Monthly debts" hint={homeCountry.currency}>
         <MoneyInput
           value={state.monthlyDebts}
-          symbol={country.symbol}
+          symbol={homeCountry.symbol}
           onChange={(n) => set("monthlyDebts", n)}
           placeholder="0"
         />

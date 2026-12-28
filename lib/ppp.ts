@@ -67,3 +67,25 @@ export async function fetchPpp(code: string): Promise<PppResult> {
     return fallbackResult;
   }
 }
+
+/**
+ * Convert a salary from one country's currency to another's while holding REAL
+ * purchasing power constant — the heart of the relocation comparison.
+ *
+ * A PPP factor is "local currency units per international $". So:
+ *   intl$  = homeLocal / homeFactor      (home money → a common yardstick)
+ *   dest   = intl$ × destFactor          (yardstick → destination money)
+ *
+ * The result answers: "to live the SAME life you live now, what would you need
+ * to earn in the destination?" It is NOT a market exchange rate — it's what the
+ * same basket of goods costs in each place.
+ */
+export function convertByPpp(
+  homeLocalAmount: number,
+  homeFactor: number,
+  destFactor: number
+): number {
+  if (homeFactor <= 0) return homeLocalAmount;
+  const intlDollars = homeLocalAmount / homeFactor;
+  return intlDollars * destFactor;
+}
