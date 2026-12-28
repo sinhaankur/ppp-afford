@@ -12,7 +12,8 @@ import { findCountry } from "@/lib/countries";
 import { formatMoney } from "@/lib/format";
 import { PppResult, convertByPpp } from "@/lib/ppp";
 import { levelFor } from "@/lib/levels";
-import { compareRelocation } from "@/lib/relocation";
+import { compareRelocation, compareStayVsMove } from "@/lib/relocation";
+import { StayVsMovePanel } from "@/components/stay-vs-move-panel";
 import { LiveDataPanel } from "@/components/live-data-panel";
 import { MarketsPanel } from "@/components/markets-panel";
 import { MoneyFlowPanel } from "@/components/money-flow-panel";
@@ -113,6 +114,33 @@ export default function Home() {
   const reloc = useMemo(
     () => compareRelocation(form.annualSalary, home, dest, homeFactor, destFactor),
     [form.annualSalary, home, dest, homeFactor, destFactor]
+  );
+
+  // Stay-and-buy vs. move-and-buy, side by side (only meaningful when moving).
+  const stayVsMove = useMemo(
+    () =>
+      compareStayVsMove(
+        form.annualSalary,
+        form.downPayment,
+        form.monthlyDebts,
+        form.age,
+        home,
+        dest,
+        homeFactor,
+        destFactor,
+        form.termOverrideYears ?? undefined
+      ),
+    [
+      form.annualSalary,
+      form.downPayment,
+      form.monthlyDebts,
+      form.age,
+      form.termOverrideYears,
+      home,
+      dest,
+      homeFactor,
+      destFactor,
+    ]
   );
 
   const result = useMemo(
@@ -374,6 +402,12 @@ export default function Home() {
               stay={staying}
             />
           </div>
+
+          {!staying && (
+            <div className="mt-4">
+              <StayVsMovePanel cmp={stayVsMove} />
+            </div>
+          )}
 
           <h2 className="mt-9 font-display text-[1.7rem] font-semibold leading-none tracking-[-0.025em] text-ink sm:text-[2rem]">
             {staying ? "The numbers, where you live" : "The numbers, once you've arrived"}
