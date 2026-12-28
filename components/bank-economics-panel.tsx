@@ -490,61 +490,82 @@ function RateChainDetail({
     <div className="space-y-5">
       <p className="text-sm leading-relaxed text-ink/75">
         Nobody decides your rate in one place. It&apos;s a <span className="font-medium text-ink">chain</span> —
-        each link adds a slice, and only the last one is about you:
+        each hand stacks a slice onto the one before, and only the last is about you. Watch it build to your{" "}
+        <span className="font-semibold text-ink">{chain.loanRatePct}%</span>:
       </p>
 
-      {/* the decision chain */}
-      <div className="space-y-0">
+      {/* The stacked rate ladder: one shared bar that fills as each link adds its slice. */}
+      <div className="rounded-2xl border border-black/10 bg-[#fbf8f2] p-4">
+        <div className="flex h-9 w-full overflow-hidden rounded-lg ring-1 ring-black/5">
+          {chain.links.map((l, i) => {
+            const color = chainColors[i] ?? "#2a9d8f";
+            const w = (l.addsPct / total) * 100;
+            return (
+              <div
+                key={l.key}
+                title={`${l.who}: +${l.addsPct}%`}
+                className="grid h-full place-items-center text-[10px] font-bold tabular-nums text-white/95"
+                style={{ width: `${w}%`, background: color }}
+              >
+                {w > 9 && `+${l.addsPct}`}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-2 flex items-center justify-between font-mono text-[10px] tabular-nums text-ink/45">
+          <span>0%</span>
+          <span className="font-semibold text-ink/70">builds to {chain.loanRatePct}%</span>
+        </div>
+      </div>
+
+      {/* the decision chain — each link, with its running total */}
+      <ol className="space-y-0">
         {chain.links.map((l, i) => {
           const Icon = chainIcons[i] ?? CityHallIcon;
           const color = chainColors[i] ?? "#2a9d8f";
-          const share = (l.addsPct / total) * 100;
+          const last = i === chain.links.length - 1;
           return (
-            <div key={l.key}>
-              <div className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <span
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                    style={{ background: `${color}22`, color }}
-                  >
-                    <Icon className="h-4.5 w-4.5" />
-                  </span>
-                  {i < chain.links.length - 1 && (
-                    <span className="my-1 w-px flex-1 bg-black/10" style={{ minHeight: 18 }} />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 pb-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-semibold text-ink">{l.who}</span>
-                    <span className="shrink-0 font-mono text-xs tabular-nums" style={{ color }}>
-                      +{l.addsPct}% → {l.cumulativePct}%
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span
-                      className="rounded-full px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide"
-                      style={{
-                        background: l.elected ? "#2a9d8f22" : "#c0392b1a",
-                        color: l.elected ? "#1f6b61" : "#9a2d22",
-                      }}
-                    >
-                      {l.elected ? "you can vote them out" : "unelected"}
-                    </span>
-                    {/* tiny proportion bar */}
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/5">
-                      <span
-                        className="block h-full rounded-full"
-                        style={{ width: `${share}%`, background: color }}
-                      />
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink/65">{l.basis}</p>
-                </div>
+            <li key={l.key} className="relative flex gap-3.5">
+              {/* node + connector */}
+              <div className="flex flex-col items-center">
+                <span
+                  className="relative z-10 grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-inset ring-black/5"
+                  style={{ background: `${color}1f`, color }}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                {!last && <span className="my-1 w-0.5 flex-1 rounded-full" style={{ minHeight: 20, background: `${color}30` }} />}
               </div>
-            </div>
+
+              <div className={`min-w-0 flex-1 ${last ? "" : "pb-4"}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                  <span className="text-sm font-semibold text-ink">{l.who}</span>
+                  <span className="flex shrink-0 items-baseline gap-1.5 font-mono text-xs tabular-nums">
+                    <span className="rounded px-1 py-0.5 font-semibold" style={{ background: `${color}1a`, color }}>
+                      +{l.addsPct}%
+                    </span>
+                    <span className="text-ink/35">→</span>
+                    <span className="font-semibold text-ink">{l.cumulativePct}%</span>
+                  </span>
+                </div>
+                <div className="mt-1.5">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
+                    style={{
+                      background: l.elected ? "#2a9d8f1a" : "#c0392b14",
+                      color: l.elected ? "#1f6b61" : "#9a2d22",
+                    }}
+                  >
+                    <span className="h-1 w-1 rounded-full" style={{ background: l.elected ? "#2a9d8f" : "#c0392b" }} />
+                    {l.elected ? "you can vote them out" : "unelected"}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink/65">{l.basis}</p>
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
       {/* on what basis — the mandate */}
       <p className="rounded-lg border border-[#2a9d8f]/30 bg-[#2a9d8f]/[0.08] p-3 text-xs leading-relaxed text-[#1f6b61]">
