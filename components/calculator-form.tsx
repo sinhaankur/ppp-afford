@@ -14,6 +14,7 @@ import {
   BoltIcon,
   CompareIcon,
   KeyIcon,
+  SwapIcon,
 } from "./icons";
 
 const ease = [0.16, 1, 0.3, 1] as const;
@@ -470,6 +471,36 @@ export function CalculatorForm({
   const termYears = state.termOverrideYears ?? termFromAge(state.age);
   const isStay = state.mode === "stay";
 
+  // Swap the two ends of the move: you now earn where you were going, so every
+  // money figure re-converts into the new home currency at PPP.
+  function swapEnds() {
+    if (state.homeCountryCode === state.countryCode) return;
+    const from = findCountry(state.homeCountryCode);
+    const to = findCountry(state.countryCode);
+    if (!from || !to) return;
+    const conv = (n: number) => niceRound(convertByPpp(n, from.pppFallback, to.pppFallback));
+    onChange({
+      ...state,
+      homeCountryCode: to.code,
+      countryCode: from.code,
+      annualRatePct: from.avgMortgageRate, // destination is now `from`
+      annualSalary: conv(state.annualSalary),
+      downPayment: conv(state.downPayment),
+      monthlyDebts: conv(state.monthlyDebts),
+      monthlyHoa: conv(state.monthlyHoa),
+      monthlyUtilities: conv(state.monthlyUtilities),
+    });
+  }
+
+  // A compact, honest PPP readout for the journey row: what one unit of home money
+  // is worth in the destination (same basket, not the FX rate).
+  const pppPerHomeUnit = home.pppFallback > 0 ? dest.pppFallback / home.pppFallback : 1;
+  const pppReadout = `${home.symbol}1 ≈ ${dest.symbol}${
+    pppPerHomeUnit >= 100
+      ? Math.round(pppPerHomeUnit).toLocaleString("en-US")
+      : pppPerHomeUnit.toFixed(2)
+  } in real buying power`;
+
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-3 border-b border-ink/10 pb-4">
@@ -558,31 +589,65 @@ export function CalculatorForm({
           />
         </Field>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="home-country" label="I earn in">
-            <CountryPicker
-              id="home-country"
-              value={state.homeCountryCode}
-              onChange={(code) => set("homeCountryCode", code)}
-              icon={<HomeIcon size={16} />}
-            />
-          </Field>
-          <Field
-            id="dest-country"
-            label="I'm moving to"
-            hint={
-              state.countryCode === state.homeCountryCode
-                ? "That's where you already are — pick another country to compare, or switch to “Buying where I live”."
-                : undefined
-            }
-          >
-            <CountryPicker
-              id="dest-country"
-              value={state.countryCode}
-              onChange={(code) => set("countryCode", code)}
-              icon={<BuildingIcon size={16} />}
-            />
-          </Field>
+        <div>
+          {/* The move as one journey: From → To, with a swap and a live PPP readout. */}
+          <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <Field id="home-country" label="From — I earn in">
+              <CountryPicker
+                id="home-country"
+                value={state.homeCountryCode}
+                onChange={(code) => set("homeCountryCode", code)}
+                icon={<HomeIcon size={16} />}
+              />
+            </Field>
+
+            {/* Swap — centred on the arrow between the two pickers. */}
+            <div className="flex items-center justify-center pb-1.5 sm:pb-2.5">
+              <button
+                type="button"
+                onClick={swapEnds}
+                disabled={state.homeCountryCode === state.countryCode}
+                aria-label={`Swap: earn in ${dest.name}, move to ${home.name}`}
+                title="Swap the two countries"
+                className="group grid h-9 w-9 place-items-center rounded-full border border-ink/15 bg-white text-ink/60 transition-colors duration-150 ease-house hover:border-accent/50 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-10"
+              >
+                <SwapIcon size={17} className="transition-transform duration-200 group-hover:rotate-180" />
+              </button>
+            </div>
+
+            <Field id="dest-country" label="To — pricing a life in">
+              <CountryPicker
+                id="dest-country"
+                value={state.countryCode}
+                onChange={(code) => set("countryCode", code)}
+                icon={<BuildingIcon size={16} />}
+              />
+            </Field>
+          </div>
+
+          {/* The journey, said in words, with the live PPP relationship. */}
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-ink/65">
+            {state.countryCode === state.homeCountryCode ? (
+              <span>
+                That&apos;s where you already are — pick another country, or switch to{" "}
+                <span className="font-medium text-ink/80">“Buying where I live”</span>.
+              </span>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-medium text-ink/80">
+                  {home.name}
+                  <span aria-hidden="true" className="text-accent">
+                    →
+                  </span>
+                  {dest.name}
+                </span>
+                <span aria-hidden="true" className="text-ink/30">
+                  ·
+                </span>
+                <span className="font-mono text-[10px] tracking-wide text-ink/55">{pppReadout}</span>
+              </>
+            )}
+          </p>
         </div>
       )}
 

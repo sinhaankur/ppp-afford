@@ -31,6 +31,29 @@ export function HomeIcon(props: IconProps) {
   );
 }
 
+/** Two arrows swapping — switch the From and To ends of a move. */
+export function SwapIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 4 4 7l3 3" />
+      <path d="M4 7h13" />
+      <path d="m17 20 3-3-3-3" />
+      <path d="M20 17H7" />
+    </svg>
+  );
+}
+
+/** A briefcase — work / profession / the job market. */
+export function BriefcaseIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M3 12h18" />
+    </svg>
+  );
+}
+
 /** A shield — insurance / protection. */
 export function ShieldIcon(props: IconProps) {
   return (
